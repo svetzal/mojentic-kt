@@ -73,3 +73,14 @@ detekt {
     buildUponDefaultConfig = true
     allRules = false
 }
+
+tasks.named("detekt").configure {
+    dependsOn(
+        tasks.matching { task ->
+            task.name.startsWith("detekt") &&
+                task.name != "detekt" &&
+                !task.name.startsWith("detektBaseline") &&
+                !task.name.startsWith("detektGenerateConfig")
+        },
+    )
+}
