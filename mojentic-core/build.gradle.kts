@@ -26,10 +26,10 @@ kotlin {
     sourceSets {
         commonMain {
             dependencies {
-                implementation(libs.kotlinx.coroutines.core)
-                implementation(libs.kotlinx.serialization.json)
-                implementation(libs.kotlinx.datetime)
-                implementation(libs.kotlin.logging)
+                api(libs.kotlinx.coroutines.core)
+                api(libs.kotlinx.serialization.json)
+                api(libs.kotlinx.datetime)
+                api(libs.kotlin.logging)
                 implementation(libs.okio)
             }
         }
@@ -38,6 +38,18 @@ kotlin {
                 implementation(libs.kotlin.test)
                 implementation(libs.kotlinx.coroutines.test)
                 implementation(libs.turbine)
+            }
+        }
+        jvmTest {
+            dependencies {
+                implementation(libs.slf4j.simple)
+            }
+        }
+        // Android host-test set (created by `withHostTest {}`) runs commonTest on the
+        // host JVM and needs an SLF4J binding for kotlin-logging.
+        getByName("androidHostTest") {
+            dependencies {
+                implementation(libs.slf4j.simple)
             }
         }
     }
