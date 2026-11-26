@@ -1,13 +1,13 @@
 [versions]
 # Language & build
 kotlin = "2.4.21"
-agp = "9.5.2"
+agp = "9.5.3"
 
 # Core KMP libraries
 kotlinx-coroutines = "1.11.0"
 kotlinx-serialization = "1.13.0"
 kotlinx-datetime = "0.8.0"
-ktor = "3.6.1"
+ktor = "3.6.2"
 okio = "3.18.2"
 kotlin-logging = "8.0.7"
 

@@ -13,10 +13,11 @@ patch versions move independently.
 ### Changed
 
 - Update kotlinx-serialization from 1.11.0 to 1.12.0, then to 1.13.0.
-- Update Android Gradle Plugin from 9.4.1 to 9.5.1, then to 9.5.2.
+- Update Android Gradle Plugin from 9.4.1 to 9.5.1, then to 9.5.2, then to 9.5.3.
 - Update Dokka from 2.2.0 to 2.3.0.
 - Update kotlin-logging from 8.0.4 to 8.0.7.
-- Update Ktor from 3.6.0 to 3.6.1 (library and distribution-consumer catalogs).
+- Update Ktor from 3.6.0 to 3.6.1, then to 3.6.2 (library and distribution-consumer
+  catalogs).
   Truncated-response test helpers now assert on the root cause of the closed
   channel, because Ktor 3.6.1 wraps the transport `IOException` in
   `CancellationException` layers.
