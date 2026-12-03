@@ -1,6 +1,6 @@
 [versions]
 # Language & build
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 agp = "9.5.3"
 
 # Core KMP libraries

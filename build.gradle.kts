@@ -175,7 +175,11 @@ val buildToolSecurityFloors: List<SecurityFloor> = listOf(
     // CVE-2026-53914 CPE match, fixed in Kotlin 2.4.20: Dokka's generator
     // runtime resolves kotlin-stdlib and kotlin-reflect 2.0.21 and the 1.8.20
     // stdlib-jdk7/jdk8 shims. The standard library is backward compatible.
-    SecurityFloor(listOf("dokka"), "org.jetbrains.kotlin", kotlinVersion),
+    // Pinned to 2.4.21, not the project's Kotlin version: Dokka's
+    // analysis-kotlin-symbols jar bundles its own kotlin.* stdlib classes, and
+    // kotlin-reflect 2.5.0 calls stdlib methods that bundled copy lacks
+    // (NoSuchMethodError in JavaAnalysisPlugin). 2.4.21 includes the fix.
+    SecurityFloor(listOf("dokka"), "org.jetbrains.kotlin", "2.4.21"),
     // CVE-2026-53914, fixed in Kotlin 2.4.20: KGP's ABI-validation compat
     // classpath asks for the 2.4.0 build tools while every other Kotlin tool
     // classpath uses the project's Kotlin version. Lift it to match.
