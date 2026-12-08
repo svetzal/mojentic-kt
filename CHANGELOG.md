@@ -20,6 +20,8 @@ patch versions move independently.
   CVE-2026-53914 fix). Dokka's analysis jar bundles its own standard library, and
   kotlin-reflect 2.5.0 does not work with that bundled copy.
 - Update kotlin-logging from 8.0.4 to 8.0.7.
+- Update the ktlint Gradle plugin from 14.2.0 to 15.0.0 (library and
+  distribution-consumer catalogs). The ktlint engine stays pinned at 1.8.0.
 - Update Ktor from 3.6.0 to 3.6.1, then to 3.6.2 (library and distribution-consumer
   catalogs).
   Truncated-response test helpers now assert on the root cause of the closed

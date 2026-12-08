@@ -76,8 +76,8 @@ tasks.named("dependencyCheckAggregate") {
     outputs.upToDateWhen { false }
 }
 
-// Pin the ktlint engine. The Gradle plugin otherwise falls back to its own,
-// older default (1.5.0 for plugin 14.2.0).
+// Pin the ktlint engine. The Gradle plugin otherwise falls back to its own
+// default (1.8.0 for plugin 15.0.0), which can drift from the catalog.
 subprojects {
     plugins.withId("org.jlleitschuh.gradle.ktlint") {
         extensions.configure<org.jlleitschuh.gradle.ktlint.KtlintExtension> {
