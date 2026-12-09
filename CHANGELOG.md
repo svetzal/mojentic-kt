@@ -14,7 +14,7 @@ patch versions move independently.
 
 - Update kotlinx-serialization from 1.11.0 to 1.12.0, then to 1.13.0.
 - Update Android Gradle Plugin from 9.4.1 to 9.5.1, then to 9.5.2, then to 9.5.3.
-- Update Dokka from 2.2.0 to 2.3.0.
+- Update Dokka from 2.2.0 to 2.3.0, then to 2.3.1.
 - Update Kotlin from 2.4.21 to 2.5.0 (library and distribution-consumer catalogs).
   The Dokka generator's Kotlin security floor now stays at 2.4.21 (past the
   CVE-2026-53914 fix). Dokka's analysis jar bundles its own standard library, and
