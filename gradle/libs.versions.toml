@@ -12,7 +12,7 @@ okio = "3.18.2"
 kotlin-logging = "8.0.7"
 
 # Quality / tooling plugins
-ktlint-plugin = "15.0.0"
+ktlint-plugin = "15.0.1"
 ktlint-engine = "1.8.0"
 detekt = "1.23.8"
 kover = "0.9.11"
