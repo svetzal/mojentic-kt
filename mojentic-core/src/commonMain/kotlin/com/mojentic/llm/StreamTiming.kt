@@ -30,12 +30,14 @@ public class StreamTiming(private val clock: () -> Long) {
     private var kind: String? = null
     private var provider = CompletionEvidence()
     private val pendingBytes = mutableListOf<Byte>()
+    private val openToolBlocks = mutableSetOf<JsonElement?>()
     internal suspend fun isDispatched(): Boolean = mutex.withLock { started != null }
 
     /** Starts only once, immediately before dispatch. */
     public suspend fun start(): Unit = mutex.withLock {
         if (started == null) started = clock()
         pendingBytes.clear()
+        openToolBlocks.clear()
     }
 
     /** Observe complete wire lines before recovery capture callbacks can interrupt parsing. */
@@ -72,6 +74,7 @@ public class StreamTiming(private val clock: () -> Long) {
                 sources.any { it.nonempty("thinking", "reasoning_content") } -> "thinking"
                 sources.any { it.nonempty("content", "text") } -> "content"
                 sources.any { it.nonempty("partial_json") || it.hasArguments(allowObjects = it === message) } -> "tool_call"
+                completesToolBlock(root) -> "tool_call"
                 else -> null
             }
             if (observed != null && started != null) {
@@ -79,6 +82,14 @@ public class StreamTiming(private val clock: () -> Long) {
                 kind = observed
             }
         }
+    }
+
+    // An Anthropic call without arguments has no argument delta, so the end of its block is its first token.
+    // A call with arguments has already started the clock at that point.
+    private fun completesToolBlock(root: JsonObject): Boolean {
+        val index = root["index"]
+        if ((root["content_block"] as? JsonObject)?.get("type").text() == "tool_use") openToolBlocks += index
+        return root["type"].text() == "content_block_stop" && index in openToolBlocks
     }
 
     private fun observeProvider(root: JsonObject) {
