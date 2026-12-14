@@ -110,6 +110,8 @@ apiValidation {
             "anthropic-simple",
             // oMLX examples
             "omlx-simple",
+            // OpenAI Responses example
+            "openai-responses-tools",
         ),
     )
     // Internal-only markers; the validator excludes anything annotated this way from
