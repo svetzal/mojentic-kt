@@ -35,6 +35,7 @@ patch versions move independently.
    `output_config.effort`. `DISABLED` and `ENABLED` send `thinking` with the type `disabled`
    or `adaptive`. 3.x ignored `LOW`, `MEDIUM` and `HIGH` with a warning, and rejected the
    others. Remove the setting for a model that does not support it.
+   A `reasoningProfile` now fails, because Anthropic has no equivalent.
 4. **`OpenAIModelRegistry` does not guess from a model's name.** On Chat Completions, an
    unregistered model gets `max_tokens`, also when its name contains `o1`, `o3`, `o4` or
    `gpt-5`.
@@ -67,8 +68,7 @@ patch versions move independently.
   model refused or did not finish has `IncompleteCompletion`, with the finish reason.
 - Trace events for LLM calls and responses record the OpenAI API in `metadata`, under `api`.
   A custom gateway can name its API with `LlmGateway.completionApi`.
-- Recovery capabilities for OpenAI Responses. The provider codes `validation_error` and
-  `invalid_prompt` are in the safe-code list.
+- Recovery capabilities for OpenAI Responses.
 - An [OpenAI guide](docs/use-cases/openai.md), and the live example
   `examples/openai-responses-tools`.
 

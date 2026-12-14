@@ -53,6 +53,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 
 /** Recovery evidence, and the privacy of native items in everything that the library formats. */
 class OpenAIResponsesRecoveryTest {
@@ -99,13 +100,13 @@ class OpenAIResponsesRecoveryTest {
     }
 
     @Test
-    fun aRejectionIsASafeErrorWithItsCode() = runTest {
+    fun aRejectionIsASafeErrorWithoutAnUnlistedCode() = runTest {
         for (operation in streams + ordinary) {
             val failure = failure(ScriptedReply(400, response("error_orphan_tool_output").toString()), operation = operation)
             assertEquals(RecoveryCategory.HTTP, failure.category)
             assertEquals(400, failure.status)
             assertEquals(RecoveryProvider.OPENAI, failure.provider)
-            assertEquals("validation_error", failure.providerCode)
+            assertNull(failure.providerCode)
         }
     }
 

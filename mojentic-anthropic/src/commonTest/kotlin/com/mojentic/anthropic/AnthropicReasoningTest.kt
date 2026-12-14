@@ -78,11 +78,12 @@ class AnthropicReasoningTest {
     }
 
     @Test
-    fun reasoningHistoryAndAnEffortOutsideTheProfileFailBeforeHttp() = runTest {
+    fun reasoningHistoryAndAnyProfileFailBeforeHttp() = runTest {
         val history = question + LlmMessage(MessageRole.Assistant, reasoningContent = "native")
         val cases = listOf(
             question to CompletionConfig(preserveReasoning = true),
-            question to CompletionConfig(reasoningProfile = ReasoningProfile.qwen38(), reasoningEffort = ReasoningEffort.HIGH),
+            question to CompletionConfig(reasoningProfile = ReasoningProfile.qwen38()),
+            question to CompletionConfig(reasoningProfile = ReasoningProfile.qwen38(), reasoningEffort = ReasoningEffort.XHIGH),
             history to CompletionConfig(),
         )
         for ((messages, config) in cases) {

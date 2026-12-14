@@ -30,7 +30,6 @@ import com.mojentic.llm.recovery.RecoveryProvider
 import com.mojentic.llm.recovery.recoveryHttpClient
 import com.mojentic.llm.timedGatewayStream
 import com.mojentic.llm.tools.LlmTool
-import com.mojentic.llm.validateReasoning
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientConfig
@@ -90,7 +89,8 @@ internal const val STRUCTURED_RESPONSE_TOOL_NAME: String = "respond_in_json"
  * `thinking: {type: "disabled"}` and ENABLED sends `thinking: {type: "adaptive"}`. LOW, MEDIUM, HIGH and XHIGH
  * send `output_config: {effort: ...}`. Anthropic decides what each model accepts, and its HTTP 400 is the error.
  * For example, [completeJson] forces a tool, which Anthropic can reject together with thinking.
- * [CompletionConfig.preserveReasoning] and messages with reasoning content fail before a request.
+ * [CompletionConfig.reasoningProfile], [CompletionConfig.preserveReasoning] and messages with reasoning content
+ * fail before a request.
  *
  * Recovery is opt-in through [CompletionConfig.recovery] for ordinary, forced-tool
  * structured and streaming requests. Encoded requests are frozen across attempts.
@@ -322,7 +322,9 @@ public class AnthropicGateway(
         config: CompletionConfig,
         stream: Boolean,
     ): AnthropicMessagesRequest {
-        config.validateReasoning()
+        if (config.reasoningProfile != null) {
+            throw LlmGatewayException("Anthropic does not support a reasoning profile")
+        }
         if (config.preserveReasoning || messages.any { it.reasoningContent != null }) {
             throw LlmGatewayException("Anthropic does not support native reasoning history")
         }

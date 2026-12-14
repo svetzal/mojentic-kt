@@ -22,8 +22,6 @@ internal object RecoveryMetadata {
         "request_too_large",
         "rate_limit_error",
         "api_error",
-        "validation_error",
-        "invalid_prompt",
     )
     private val uuid = Regex("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
     private val compactUuid = Regex("[0-9a-fA-F]{32}")
