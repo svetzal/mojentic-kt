@@ -4,7 +4,9 @@ import com.mojentic.anthropic.internal.AnthropicErrorResponse
 import com.mojentic.anthropic.internal.AnthropicMessagesRequest
 import com.mojentic.anthropic.internal.AnthropicMessagesResponse
 import com.mojentic.anthropic.internal.AnthropicModelsListResponse
+import com.mojentic.anthropic.internal.AnthropicOutputConfig
 import com.mojentic.anthropic.internal.AnthropicResponseContent
+import com.mojentic.anthropic.internal.AnthropicThinking
 import com.mojentic.anthropic.internal.AnthropicTool
 import com.mojentic.anthropic.internal.AnthropicToolChoice
 import com.mojentic.anthropic.internal.toAnthropicMessages
@@ -16,6 +18,7 @@ import com.mojentic.llm.LlmGateway
 import com.mojentic.llm.LlmGatewayResponse
 import com.mojentic.llm.LlmMessage
 import com.mojentic.llm.LlmToolCall
+import com.mojentic.llm.ReasoningEffort
 import com.mojentic.llm.StreamTiming
 import com.mojentic.llm.executeTimed
 import com.mojentic.llm.readTimedLine
@@ -25,9 +28,9 @@ import com.mojentic.llm.recovery.RecoveryOperation
 import com.mojentic.llm.recovery.RecoveryPolicy
 import com.mojentic.llm.recovery.RecoveryProvider
 import com.mojentic.llm.recovery.recoveryHttpClient
-import com.mojentic.llm.rejectNewReasoningControls
 import com.mojentic.llm.timedGatewayStream
 import com.mojentic.llm.tools.LlmTool
+import com.mojentic.llm.validateReasoning
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientConfig
@@ -82,6 +85,12 @@ internal const val STRUCTURED_RESPONSE_TOOL_NAME: String = "respond_in_json"
  * Mirrors the Python reference (`mojentic.llm.gateways.anthropic.AnthropicGateway`)
  * with Kotlin idioms (suspend, structured concurrency, Flow streaming) and the
  * Kotlin-specific shape of the [LlmGateway] interface.
+ *
+ * [CompletionConfig.reasoningEffort] is sent as Anthropic's own control, for every model. DISABLED sends
+ * `thinking: {type: "disabled"}` and ENABLED sends `thinking: {type: "adaptive"}`. LOW, MEDIUM, HIGH and XHIGH
+ * send `output_config: {effort: ...}`. Anthropic decides what each model accepts, and its HTTP 400 is the error.
+ * For example, [completeJson] forces a tool, which Anthropic can reject together with thinking.
+ * [CompletionConfig.preserveReasoning] and messages with reasoning content fail before a request.
  *
  * Recovery is opt-in through [CompletionConfig.recovery] for ordinary, forced-tool
  * structured and streaming requests. Encoded requests are frozen across attempts.
@@ -313,14 +322,9 @@ public class AnthropicGateway(
         config: CompletionConfig,
         stream: Boolean,
     ): AnthropicMessagesRequest {
-        config.rejectNewReasoningControls("Anthropic")
-        if (messages.any { it.reasoningContent != null }) {
+        config.validateReasoning()
+        if (config.preserveReasoning || messages.any { it.reasoningContent != null }) {
             throw LlmGatewayException("Anthropic does not support native reasoning history")
-        }
-        if (config.reasoningEffort != null) {
-            logger.warn {
-                "AnthropicGateway does not yet support reasoning_effort=${config.reasoningEffort}; ignoring."
-            }
         }
         val adapted = messages.toAnthropicMessages()
         return AnthropicMessagesRequest(
@@ -332,7 +336,20 @@ public class AnthropicGateway(
             tools = tools,
             toolChoice = toolChoice,
             stream = stream.takeIf { it },
+            thinking = config.reasoningEffort?.toThinking(),
+            outputConfig = config.reasoningEffort?.toOutputConfig(),
         )
+    }
+
+    private fun ReasoningEffort.toThinking(): AnthropicThinking? = when (this) {
+        ReasoningEffort.DISABLED -> AnthropicThinking("disabled")
+        ReasoningEffort.ENABLED -> AnthropicThinking("adaptive")
+        ReasoningEffort.LOW, ReasoningEffort.MEDIUM, ReasoningEffort.HIGH, ReasoningEffort.XHIGH -> null
+    }
+
+    private fun ReasoningEffort.toOutputConfig(): AnthropicOutputConfig? = when (this) {
+        ReasoningEffort.DISABLED, ReasoningEffort.ENABLED -> null
+        ReasoningEffort.LOW, ReasoningEffort.MEDIUM, ReasoningEffort.HIGH, ReasoningEffort.XHIGH -> AnthropicOutputConfig(wireValue)
     }
 
     private suspend fun ensureSuccess(response: HttpResponse) {

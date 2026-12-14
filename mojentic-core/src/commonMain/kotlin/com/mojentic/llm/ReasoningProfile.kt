@@ -44,19 +44,3 @@ public data class ReasoningProfile(
 public fun CompletionConfig.validateReasoning(nativeHistoryPresent: Boolean = false) {
     reasoningProfile?.validate(reasoningEffort, preserveReasoning || nativeHistoryPresent)
 }
-
-/**
- * Reject new controls on providers whose legacy behavior is intentionally unchanged.
- * @throws LlmGatewayException If the profile or provider does not support the controls.
- */
-public fun CompletionConfig.rejectNewReasoningControls(provider: String) {
-    validateReasoning()
-    if (preserveReasoning || reasoningEffort in setOf(
-            ReasoningEffort.DISABLED,
-            ReasoningEffort.ENABLED,
-            ReasoningEffort.XHIGH,
-        )
-    ) {
-        throw LlmGatewayException("$provider does not support the requested native reasoning controls")
-    }
-}

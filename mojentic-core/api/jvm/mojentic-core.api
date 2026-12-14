@@ -702,7 +702,6 @@ public final class com/mojentic/llm/ReasoningProfile$Companion {
 }
 
 public final class com/mojentic/llm/ReasoningProfileKt {
-	public static final fun rejectNewReasoningControls (Lcom/mojentic/llm/CompletionConfig;Ljava/lang/String;)V
 	public static final fun validateReasoning (Lcom/mojentic/llm/CompletionConfig;Z)V
 	public static synthetic fun validateReasoning$default (Lcom/mojentic/llm/CompletionConfig;ZILjava/lang/Object;)V
 }

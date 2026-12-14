@@ -337,24 +337,6 @@ class AnthropicGatewayTest {
     }
 
     @Test
-    fun reasoningEffortIsLoggedNotForwarded() = runTest {
-        gateway = AnthropicGateway(
-            apiKey = "test",
-            engine = mockEngine("""{"id":"m_8","content":[{"type":"text","text":"ok"}]}"""),
-        )
-
-        gateway.complete(
-            model = "claude-3-5-sonnet-latest",
-            messages = listOf(LlmMessage.user("hi")),
-            config = CompletionConfig(reasoningEffort = com.mojentic.llm.ReasoningEffort.HIGH),
-        )
-
-        val body = assertNotNull(lastRequestBody)
-        // Anthropic does not yet accept reasoning_effort on the wire; we must not forward it.
-        assertTrue(!body.contains("reasoning_effort"), "should not forward reasoning_effort: $body")
-    }
-
-    @Test
     fun explicitOutputLimitIsPreserved() = runTest {
         gateway = AnthropicGateway(
             apiKey = "test",

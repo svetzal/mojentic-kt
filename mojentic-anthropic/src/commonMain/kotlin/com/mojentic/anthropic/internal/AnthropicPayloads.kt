@@ -15,7 +15,15 @@ internal data class AnthropicMessagesRequest(
     val tools: List<AnthropicTool>? = null,
     @SerialName("tool_choice") val toolChoice: AnthropicToolChoice? = null,
     val stream: Boolean? = null,
+    val thinking: AnthropicThinking? = null,
+    @SerialName("output_config") val outputConfig: AnthropicOutputConfig? = null,
 )
+
+@Serializable
+internal data class AnthropicThinking(val type: String)
+
+@Serializable
+internal data class AnthropicOutputConfig(val effort: String)
 
 @Serializable
 internal data class AnthropicMessage(
@@ -97,6 +105,11 @@ internal sealed interface AnthropicResponseContent {
     @Serializable
     @SerialName("thinking")
     data class Thinking(val thinking: String) : AnthropicResponseContent
+
+    /** Encrypted reasoning, which only Anthropic can read. */
+    @Serializable
+    @SerialName("redacted_thinking")
+    data class RedactedThinking(val data: String) : AnthropicResponseContent
 }
 
 @Serializable

@@ -89,6 +89,7 @@ internal class AnthropicRecoveryStreamParser(private val json: Json) {
             is AnthropicResponseContent.ToolUse -> arguments[event.index] = StringBuilder()
             is AnthropicResponseContent.Text -> Unit
             is AnthropicResponseContent.Thinking -> Unit
+            is AnthropicResponseContent.RedactedThinking -> Unit
         }
     }
 
