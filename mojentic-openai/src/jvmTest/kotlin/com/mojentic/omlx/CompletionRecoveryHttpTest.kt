@@ -104,8 +104,7 @@ class CompletionRecoveryHttpTest {
                     assertTrue(
                         when (provider) {
                             Provider.OLLAMA -> "think" in payload
-                            Provider.OMLX -> "reasoning_effort" in payload
-                            Provider.OPENAI -> "reasoning_effort" !in payload
+                            Provider.OMLX, Provider.OPENAI -> "reasoning_effort" in payload
                         },
                     )
                     assertTrue(if (structured) "schema-value" in payload else "count-tool" in payload)

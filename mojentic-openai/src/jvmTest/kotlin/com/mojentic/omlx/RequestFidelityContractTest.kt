@@ -164,27 +164,5 @@ class RequestFidelityContractTest {
         }
     }
 
-    @Test
-    fun droppedEffortWarnsAndIsAbsentOnTheWire() = runTest {
-        val previous = System.out
-        val warning = ByteArrayOutputStream()
-        try {
-            System.setOut(PrintStream(warning))
-            RecoveryScriptedTransport(listOf(Provider.OPENAI.success(false))).use { server ->
-                Provider.OPENAI.gateway(server.url, engine = server.engine).use { owned ->
-                    owned.value.complete(
-                        "gpt-4o",
-                        RecoveryTestFixtures.messages,
-                        config = CompletionConfig(reasoningEffort = ReasoningEffort.LOW),
-                    )
-                    assertFalse("reasoning_effort" in Json.parseToJsonElement(server.requests.single().decodeToString()).jsonObject)
-                }
-            }
-        } finally {
-            System.setOut(previous)
-        }
-        assertTrue(warning.toString().contains("[WARN] OpenAIGateway: dropping unsupported reasoning effort for gpt-4o"))
-    }
-
     private fun policy(): RecoveryPolicy = RecoveryPolicy(maxAttempts = 2, admission = { true }, sleep = {}, jitter = { it })
 }

@@ -219,33 +219,18 @@ class OpenAIModelRegistryTest {
         assertFalse(info.supportsTools)
     }
 
-    // -- Pattern-matching fallback for unknown models -----------------------
+    // -- Models without an exact entry --------------------------------------
 
     @Test
-    fun unknownGpt5VariantInfersReasoningViaPattern() {
-        assertNull(OpenAIModelRegistry.info("gpt-5.9-experimental"))
-        val caps = OpenAIModelRegistry.capabilitiesFor("gpt-5.9-experimental")
-        assertEquals(ModelType.REASONING, caps.modelType)
-        assertTrue(OpenAIModelRegistry.isReasoningModel("gpt-5.9-experimental"))
-    }
-
-    @Test
-    fun unknownEmbeddingModelInfersEmbeddingViaPattern() {
-        val caps = OpenAIModelRegistry.capabilitiesFor("text-embedding-4-huge")
-        assertEquals(ModelType.EMBEDDING, caps.modelType)
-    }
-
-    @Test
-    fun unknownModerationModelInfersModerationViaPattern() {
-        val caps = OpenAIModelRegistry.capabilitiesFor("text-moderation-2099")
-        assertEquals(ModelType.MODERATION, caps.modelType)
-    }
-
-    @Test
-    fun completelyUnknownModelFallsBackToChat() {
-        val caps = OpenAIModelRegistry.capabilitiesFor("totally-made-up-model")
-        assertEquals(ModelType.CHAT, caps.modelType)
-        assertTrue(caps.supportsTools)
+    fun onlyAnExactEntryClassifiesAModel() {
+        for (model in listOf("gpt-5.9-experimental", "o3-next", "GPT-5", "text-embedding-4-huge", "made-up-model")) {
+            assertNull(OpenAIModelRegistry.info(model))
+            val caps = OpenAIModelRegistry.capabilitiesFor(model)
+            assertEquals(ModelType.CHAT, caps.modelType, model)
+            assertEquals("max_tokens", caps.tokenLimitParam, model)
+            assertTrue(caps.supportsTools, model)
+            assertFalse(OpenAIModelRegistry.isReasoningModel(model), model)
+        }
     }
 
     @Test

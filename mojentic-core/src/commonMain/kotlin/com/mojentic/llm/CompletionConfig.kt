@@ -12,7 +12,8 @@ package com.mojentic.llm
  * @property temperature Sampling temperature; null leaves the provider default. Explicit zero is preserved.
  * @property numCtx Ollama context window size in tokens; null leaves model/server settings.
  * @property maxTokens Only output limit; null leaves provider defaults except Anthropic’s required registry fallback.
- * @property reasoningEffort Optional native control; null leaves provider defaults unknown.
+ * @property reasoningEffort Optional native control; null leaves provider defaults unknown. A gateway sends the
+ * provider's own value for it, whatever the model, and fails before a request when the provider has none.
  * @property reasoningProfile Caller-selected capability contract, never inferred from a model name.
  * @property streamTimeSource Ordinary stream timing source, monotonic by default. Recovery uses its policy
  * monotonicClock instead. Inject a controlled source for deterministic measurements.

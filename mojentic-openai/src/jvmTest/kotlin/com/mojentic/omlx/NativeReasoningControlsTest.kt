@@ -138,31 +138,4 @@ class NativeReasoningControlsTest {
             }
         }
     }
-
-    @Test
-    fun openaiRejectsNewControlsAndOmlxHistoryExtensionBeforeHttp() = runTest {
-        RecoveryScriptedTransport(emptyList()).use { server ->
-            val gateway = OpenAIGateway("key", server.url, engine = server.engine)
-            try {
-                for (config in listOf(
-                    CompletionConfig(preserveReasoning = true),
-                    CompletionConfig(reasoningProfile = ReasoningProfile.qwen38(), reasoningEffort = ReasoningEffort.HIGH),
-                    CompletionConfig(reasoningEffort = ReasoningEffort.DISABLED),
-                    CompletionConfig(reasoningEffort = ReasoningEffort.ENABLED),
-                    CompletionConfig(reasoningEffort = ReasoningEffort.XHIGH),
-                )) {
-                    assertFailsWith<LlmGatewayException> { gateway.complete("o3", NativeReasoningCases.messages, config = config) }
-                    assertFailsWith<LlmGatewayException> {
-                        gateway.completeJson("o3", NativeReasoningCases.messages, NativeReasoningCases.schema, config)
-                    }
-                    assertFailsWith<LlmGatewayException> { gateway.stream("o3", NativeReasoningCases.messages, config = config).toList() }
-                }
-                val history = listOf(LlmMessage(MessageRole.Assistant, content = "visible", reasoningContent = "native"))
-                assertFailsWith<LlmGatewayException> { gateway.complete("o3", history) }
-                assertFalse(server.requests.isNotEmpty())
-            } finally {
-                gateway.close()
-            }
-        }
-    }
 }

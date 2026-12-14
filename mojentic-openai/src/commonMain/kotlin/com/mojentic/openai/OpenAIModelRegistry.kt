@@ -58,9 +58,9 @@ public data class OpenAIModelInfo(
 ) {
     /**
      * Whether this model is a reasoning model — equivalent to checking
-     * [modelType] against [ModelType.REASONING]. Reasoning models use
-     * `max_completion_tokens` instead of `max_tokens` and accept a
-     * `reasoning_effort` parameter.
+     * [modelType] against [ModelType.REASONING]. On Chat Completions, reasoning
+     * models use `max_completion_tokens` instead of `max_tokens`. The gateway does
+     * not consult this property for the effort: it sends every effort that is set.
      */
     val supportsReasoningEffort: Boolean
         get() = modelType == ModelType.REASONING
@@ -427,36 +427,14 @@ private object ModelCatalog {
  * Registry of OpenAI model configurations and capabilities.
  *
  * Provides a centralised lookup of model-specific capabilities, parameter
- * mappings, and per-API support flags. Unknown model names fall back to
- * substring pattern matching against [ModelType], and finally to a chat-model
- * default — the registry never throws for an unrecognised model.
+ * mappings, and per-API support flags. Only an exact entry classifies a model.
+ * A model without one gets the chat defaults; its name is never used to guess a
+ * type, and the registry never throws for an unrecognised model.
  *
  * This object is structurally equivalent to the `OpenAIModelRegistry` class in
  * the other Mojentic ports, adapted to an idiomatic Kotlin singleton.
  */
 public object OpenAIModelRegistry {
-    /**
-     * Substring patterns used to infer a [ModelType] for unknown model names.
-     * Ordered most-specific first so that, e.g., `gpt-5.2` wins over `gpt-5`.
-     */
-    private val patternMappings: List<Pair<String, ModelType>> = listOf(
-        "o1" to ModelType.REASONING,
-        "o3" to ModelType.REASONING,
-        "o4" to ModelType.REASONING,
-        "gpt-5.5" to ModelType.REASONING,
-        "gpt-5.4" to ModelType.REASONING,
-        "gpt-5.3" to ModelType.REASONING,
-        "gpt-5.2" to ModelType.REASONING,
-        "gpt-5.1" to ModelType.REASONING,
-        "gpt-5" to ModelType.REASONING,
-        "gpt-4.1" to ModelType.CHAT,
-        "gpt-4" to ModelType.CHAT,
-        "gpt-3.5" to ModelType.CHAT,
-        "chatgpt" to ModelType.CHAT,
-        "text-embedding" to ModelType.EMBEDDING,
-        "text-moderation" to ModelType.MODERATION,
-    )
-
     private val entries: Map<String, OpenAIModelInfo> = ModelCatalog.build().associateBy { it.id }
 
     /**
@@ -469,89 +447,50 @@ public object OpenAIModelRegistry {
     public fun info(model: String): OpenAIModelInfo? = entries[model]
 
     /**
-     * Returns the capabilities for [model], never throwing.
-     *
-     * Resolution order:
-     * 1. exact match against the explicit catalog;
-     * 2. substring pattern match against the pattern table, inferring a
-     *    [ModelType] and returning conservative defaults for that type;
-     * 3. a chat-model default if nothing matches.
-     *
-     * Steps 2 and 3 emit a warning so callers can notice catalog drift.
+     * Returns the registered capabilities for [model], or the chat defaults when
+     * the model has no exact entry. The defaults are logged, so that callers can
+     * notice a stale catalog.
      */
-    public fun capabilitiesFor(model: String): OpenAIModelInfo {
-        entries[model]?.let { return it }
-
-        val modelLower = model.lowercase()
-        for ((pattern, modelType) in patternMappings) {
-            if (modelLower.contains(pattern)) {
-                warn(
-                    "Using pattern matching for unknown model: $model " +
-                        "(pattern: $pattern, inferred: $modelType)",
-                )
-                return defaultCapabilitiesFor(model, modelType)
-            }
-        }
-
-        warn("Unknown model, defaulting to chat model capabilities: $model")
-        return defaultCapabilitiesFor(model, ModelType.CHAT)
-    }
+    public fun capabilitiesFor(model: String): OpenAIModelInfo = entries[model] ?: unregistered(model)
 
     /** Names of every model explicitly registered in the catalog. */
     public fun registeredModels(): List<String> = entries.keys.toList()
 
-    /**
-     * Whether [model] is classified as a reasoning model. Unknown models are
-     * resolved via [capabilitiesFor], so pattern-matched models are honoured.
-     */
+    /** Whether [model] is registered as a reasoning model. */
     public fun isReasoningModel(model: String): Boolean =
         capabilitiesFor(model).modelType == ModelType.REASONING
 
-    /**
-     * Whether [model] accepts tool / function definitions. Defaults to `true`
-     * for completely unknown models that match no pattern.
-     */
+    /** Whether [model] accepts tool / function definitions. Defaults to `true` for unregistered models. */
     public fun supportsTools(model: String): Boolean = capabilitiesFor(model).supportsTools
 
     /**
-     * Whether [model] accepts image input. Defaults to `false` for unknown models.
+     * Whether [model] accepts image input. Defaults to `false` for unregistered models.
      */
     public fun supportsVision(model: String): Boolean = capabilitiesFor(model).supportsVision
 
     /**
-     * Whether [model] is a reasoning model that accepts a `reasoning_effort`
+     * Whether [model] is registered as a model that accepts a `reasoning_effort`
      * parameter. Equivalent to [isReasoningModel]; retained as a distinct
-     * helper for callers that consult it by name.
+     * helper for callers that consult it by name. The gateway does not use it:
+     * it sends every effort that is set, and the provider enforces support.
      */
     public fun supportsReasoningEffort(model: String): Boolean =
         capabilitiesFor(model).supportsReasoningEffort
 
-    /**
-     * Conservative default capabilities for a [model] of the given [modelType],
-     * used as the pattern-matching fallback for unknown models.
-     */
-    private fun defaultCapabilitiesFor(model: String, modelType: ModelType): OpenAIModelInfo {
-        val (tools, streaming, chatApi) = when (modelType) {
-            ModelType.REASONING -> Triple(false, false, true)
-            ModelType.CHAT -> Triple(true, true, true)
-            ModelType.EMBEDDING, ModelType.MODERATION -> Triple(false, false, false)
-        }
+    private fun unregistered(model: String): OpenAIModelInfo {
+        println("[WARN] OpenAIModelRegistry: Unregistered model, using the chat defaults: $model")
         return OpenAIModelInfo(
             id = model,
-            modelType = modelType,
+            modelType = ModelType.CHAT,
             contextWindow = null,
             maxOutputTokens = null,
-            supportsTools = tools,
-            supportsStreaming = streaming,
+            supportsTools = true,
+            supportsStreaming = true,
             supportsVision = false,
             supportedTemperatures = null,
-            supportsChatApi = chatApi,
+            supportsChatApi = true,
             supportsCompletionsApi = false,
             supportsResponsesApi = false,
         )
-    }
-
-    private fun warn(message: String) {
-        println("[WARN] OpenAIModelRegistry: $message")
     }
 }

@@ -138,7 +138,7 @@ class OpenAIRecoveryPayloadTest {
             "{\"role\":\"assistant\",\"content\":\"prior\"}," +
             "{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"private-é\"}]}],$controls" +
             (if (streaming) ",\"stream\":true" else "") + toolBytes + format +
-            (if (model == "o3") ",\"reasoning_effort\":\"low\"" else "") +
+            ",\"reasoning_effort\":\"low\"" +
             (if (streaming) ",\"stream_options\":{\"include_usage\":true}" else "") + "}"
     }
 }

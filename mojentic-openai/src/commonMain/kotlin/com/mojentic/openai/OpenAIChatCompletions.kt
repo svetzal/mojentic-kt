@@ -13,7 +13,6 @@ import com.mojentic.llm.readTimedLine
 import com.mojentic.llm.recovery.RecoveryCapabilities
 import com.mojentic.llm.recovery.RecoveryOperation
 import com.mojentic.llm.recovery.RecoveryPolicy
-import com.mojentic.llm.rejectNewReasoningControls
 import com.mojentic.llm.timedCompletionStream
 import com.mojentic.llm.timedGatewayStream
 import com.mojentic.llm.tools.LlmTool
@@ -237,8 +236,11 @@ internal class OpenAIChatCompletions(private val transport: OpenAITransport, pri
         stream: Boolean,
         responseFormat: OpenAIResponseFormat?,
     ): OpenAIChatRequest {
-        config.rejectNewReasoningControls("OpenAI")
-        val reasoning = OpenAIModelRegistry.supportsReasoningEffort(model)
+        config.rejectUnsupportedReasoning(messages)
+        if (config.preserveReasoning) {
+            throw LlmGatewayException("OpenAI Chat Completions does not support preserveReasoning, because it returns no reasoning to keep")
+        }
+        val reasoning = OpenAIModelRegistry.isReasoningModel(model)
         return OpenAIChatRequest(
             model = model,
             messages = messages.toOpenAIMessages(),
@@ -248,7 +250,7 @@ internal class OpenAIChatCompletions(private val transport: OpenAITransport, pri
             stream = stream,
             tools = tools?.toOpenAITools(),
             responseFormat = responseFormat,
-            reasoningEffort = reasoningEffortFor(config, model),
+            reasoningEffort = config.reasoningEffort?.openAIValue,
         )
     }
 
@@ -283,14 +285,6 @@ internal class OpenAIChatCompletions(private val transport: OpenAITransport, pri
             allowed.size == 1 -> allowed.single()
             else -> temperature
         }
-    }
-
-    private fun reasoningEffortFor(config: CompletionConfig, model: String): String? {
-        if (!OpenAIModelRegistry.supportsReasoningEffort(model)) {
-            if (config.reasoningEffort != null) println("[WARN] OpenAIGateway: dropping unsupported reasoning effort for $model")
-            return null
-        }
-        return config.reasoningEffort?.wireValue
     }
 
     private fun encode(request: OpenAIChatRequest): String = json.encodeToString(OpenAIChatRequest.serializer(), request)
