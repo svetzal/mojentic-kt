@@ -27,6 +27,7 @@ patch versions move independently.
   Truncated-response test helpers now assert on the root cause of the closed
   channel, because Ktor 3.6.1 wraps the transport `IOException` in
   `CancellationException` layers.
+- Update the Dependency-Check Gradle plugin from 13.0.0 to 13.1.0.
 - Use native JVM Dependency-Check with public NVD feeds and its built-in cache;
   disable OSS Index and .NET analyzers without changing dependency coverage or
   the CVSS 7.0 threshold. Do not adopt the preserved custom feed tooling.

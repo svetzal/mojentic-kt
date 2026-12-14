@@ -1,12 +1,31 @@
 # Dependency audit
 
 The [audit policy and standard command](../AGENTS.md#dependency-audit) use
-Dependency-Check 13.0.0 with its native public NVD feed updater and database
+Dependency-Check 13.1.0 with its native public NVD feed updater and database
 cache. There is no project downloader, feed mirror, custom cache or audit
 harness. OSS Index and .NET analyzers are disabled; Java JAR/POM and archive
 analysis remain enabled. NVD does not provide equivalent coverage to OSS Index.
 
-## Correction and scope
+## Latest audit: 2026-12-14, Dependency-Check 13.1.0
+
+`./gradlew dependencyCheckAggregate --no-parallel` refreshed its NVD data,
+scanned 318 dependencies and **failed** the CVSS 7.0 threshold. Unsuppressed
+findings:
+
+| Artifact | Classpath | CVEs |
+|---|---|---|
+| Dokka 2.3.1 jars | Dokka tooling | CVE-2026-53914 |
+| Android lint `kotlin-compiler` 32.5.3 (shaded jline 3.24.1) | `androidLintTool` | CVE-2026-56740, CVE-2026-56741, CVE-2023-50572 |
+| Android lint `kotlin-compiler` 32.5.3 (shaded protobuf 2.6.1) | Android lint and Dokka tooling | CVE-2024-7254, CVE-2022-3171, CVE-2021-22569 |
+| Android lint `protos` 32.5.3 | `androidLintTool` | CVE-2008-0986 |
+| `kotlin-logging-android` 8.0.7 | Library Android classpaths | CVE-2012-2055 |
+
+The suppression file covers these CVEs only for the earlier versions (Dokka
+2.2.0, Android lint 32.4.1, kotlin-logging 8.0.4). Its entries match exact
+versions so that upgrades return for human review. That review is outstanding;
+no suppression was added or edited, and all entries expire on 2026-12-23.
+
+## Correction and scope (2026-10-23, Dependency-Check 13.0.0)
 
 Reviewed trunk `596af352031ccd670a952677e659fa56a0d89b51` and preserved work
 `418c0b3be9a39409b8a13ee0d166e82e6db899e7`
