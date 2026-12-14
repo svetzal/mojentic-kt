@@ -27,12 +27,13 @@ The `examples/omlx-simple` project runs one turn against a local server:
 
 ## Why not the OpenAI gateway
 
-`OpenAIGateway` can connect to oMLX with a different host, but it changes requests
-for model names that it does not know. It can remove `reasoning_effort`,
-remove tools, and rename `max_tokens`. `OmlxGateway` uses the same message
-adapter and stream parsers, but it sends every configured parameter unchanged,
-for every model name. It also has its own environment variables, so it does not
-collide with an OpenAI configuration.
+`OpenAIGateway` uses the OpenAI Responses API by default. With
+`api = OpenAIApi.ChatCompletions` it can connect to oMLX with a different host, but
+it rejects reasoning profiles, `ENABLED` and native reasoning history, and it
+renames `max_tokens` for registered OpenAI models. `OmlxGateway` uses the same
+message adapter and stream parsers, but it sends every configured parameter
+unchanged, for every model name. It also has its own environment variables, so it
+does not collide with an OpenAI configuration.
 
 ## Configuration
 
@@ -111,7 +112,7 @@ did not enforce the format, so validate the content.
 
 The two streaming APIs support oMLX:
 
-- `LlmBroker.generateStreamEvents` follows the OpenAI completion rules in
+- `LlmBroker.generateStreamEvents` follows the OpenAI Chat Completions rules in
   [Stream Events](stream-events.md). Success needs `finish_reason: "stop"` and
   the `[DONE]` marker. A native tool call is `UnexpectedToolCalls`.
 - `LlmBroker.stream` and `OmlxGateway.stream` behave as the OpenAI gateway

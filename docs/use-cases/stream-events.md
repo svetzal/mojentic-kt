@@ -30,7 +30,8 @@ terminal event. Nothing follows the terminal event.
 
 | Gateway | Success requires |
 |---|---|
-| OpenAI | `finish_reason: "stop"` **and** the `data: [DONE]` marker |
+| OpenAI Responses | A `response.completed` event whose response has no refusal and no tool call |
+| OpenAI Chat Completions | `finish_reason: "stop"` **and** the `data: [DONE]` marker |
 | Ollama | A final frame with `done: true` **and** `done_reason: "stop"` |
 
 Ollama servers too old to send `done_reason` cannot use this API. Their final
@@ -44,7 +45,7 @@ frame is always an incomplete completion.
 | `IncompleteStream(evidence)` | The stream ended without a terminal marker. `evidence` holds what arrived first, or is `null` |
 | `ProviderError(detail, status)` | The provider sent an error frame, or answered with a non-2xx status |
 | `UnexpectedToolCalls` | The provider streamed a native tool call |
-| `InvalidStreamEvent(payload)` | A frame could not be parsed or had an unexpected shape |
+| `InvalidStreamEvent(payload)` | A frame could not be parsed or had an unexpected shape. For OpenAI Responses, `payload` only names the event, because a frame can contain private items |
 | `StreamEventsUnsupported` | The gateway does not implement `StreamEventsGateway` |
 | `RequestFailed(cause)` | The connection or the body read failed |
 
@@ -60,8 +61,9 @@ frame is always an incomplete completion.
   gateways, including Anthropic, yield one `StreamEventsUnsupported` error
   without sending a request.
 - `CompletionConfig.responseFormat` is forwarded as in other requests. The
-  OpenAI request also sets `stream_options: {include_usage: true}` so that
-  usage is reported.
+  OpenAI Chat Completions request also sets
+  `stream_options: {include_usage: true}` so that usage is reported. Responses
+  always reports it.
 
 ### Tracing
 
@@ -72,7 +74,9 @@ with the content received so far and the terminal evidence (`usage`,
 leaves a traced call and no traced response. That is not an error. An
 unsupported gateway records nothing.
 
-Existing `stream` behaviour is unchanged. It does not provide terminal proof.
+The `stream` API does not provide terminal proof, except on OpenAI Responses. There,
+a stream that is cut off, refused or failed throws `LlmGatewayException` after its
+content, and `reason` is one of the values above.
 
 ### Client timing
 
@@ -82,7 +86,9 @@ success and failure. `time_to_first_token_ms` and `first_token_kind` are present
 together only when a token arrived. Kinds are `thinking`, `content` and
 `tool_call`, in that precedence when several first appear in one frame. Tool
 arguments count at their first nonempty fragment; tool IDs and names alone,
-keepalives, signatures and empty frames do not count.
+keepalives, signatures and empty frames do not count. A tool call without arguments
+counts when Anthropic ends its block. OpenAI Responses reasoning events do not count,
+because the API does not stream the reasoning itself.
 
 The clock starts immediately before the first HTTP dispatch, so constructing a
 flow or waiting before collecting it costs no measured time. Admitted retries

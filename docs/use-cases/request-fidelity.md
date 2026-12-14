@@ -14,7 +14,8 @@ val formerDefaults = CompletionConfig(temperature = 1.0, numCtx = 32_768, maxTok
 | Provider | Context | Output limit | Temperature |
 | --- | --- | --- | --- |
 | Ollama | `options.num_ctx` when set | `options.num_predict` when set | `options.temperature` when set |
-| OpenAI | Omitted | `max_tokens` for chat, `max_completion_tokens` for reasoning, when set | When set; fixed registry models use their sole allowed value; forbidden temperatures are omitted |
+| OpenAI Responses | Omitted | `max_output_tokens` when set | When set, for every model |
+| OpenAI Chat Completions | Omitted | `max_tokens` for chat and unregistered models, `max_completion_tokens` for reasoning, when set | When set; fixed registry models use their sole allowed value; forbidden temperatures are omitted |
 | oMLX | Omitted | `max_tokens` when set | When set |
 | Anthropic | Omitted | Explicit `max_tokens`, otherwise registered maximum or 4096 | When set |
 
@@ -25,10 +26,9 @@ Anthropic's required fallback registry recognizes `claude-sonnet-4-5`,
 [Haiku](https://platform.claude.com/docs/en/models/haiku-4-5/overview) limits.
 Unregistered IDs, including unrecognized suffixes, use 4096; no name guessing.
 Explicit limits override the fallback without clamping or sentinel rewriting.
-OpenAI warns when dropping an explicit effort on a model without that capability.
-Reasoning mappings and caller-selected profiles otherwise keep their behavior.
+An explicit effort is sent for every model. See [Native reasoning](native-reasoning.md).
 
-This is a source and binary breaking change. Replace `numPredict = n` with
+Version 3.0 made this source and binary breaking change. Replace `numPredict = n` with
 `maxTokens = n` and remove `-1` sentinel assignments. Sampling/context/output default constants
 and old constructor/copy bridges are removed; recompile callers and handle null
 when reading config or tracer sampling values. To preserve former numeric

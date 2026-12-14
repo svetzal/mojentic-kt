@@ -14,7 +14,7 @@ mavenPublishing {
     coordinates(project.group.toString(), project.name, project.version.toString())
     pom {
         name.set("Mojentic OpenAI Gateway")
-        description.set("OpenAI Chat Completions gateway for the Mojentic Kotlin Multiplatform agentic framework.")
+        description.set("OpenAI gateway (Responses and Chat Completions) for the Mojentic Kotlin Multiplatform agentic framework.")
         url.set("https://github.com/svetzal/mojentic-kt")
         inceptionYear.set("2026")
         licenses {

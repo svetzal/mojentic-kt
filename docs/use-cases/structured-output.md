@@ -79,10 +79,10 @@ val result: Sentiment = broker.completeJson(
 The broker:
 
 - Generates a JSON Schema from `Sentiment`'s `SerialDescriptor`.
-- Passes it to the gateway's structured-output channel (OpenAI's `response_format = { type: "json_schema", ... }`; Ollama's `format`; Anthropic's forced `respond_in_json` tool).
+- Passes it to the gateway's structured-output channel (OpenAI's `text.format`, or `response_format` on Chat Completions; Ollama's `format`; Anthropic's forced `respond_in_json` tool).
 - Parses the resulting JSON back to a `Sentiment`.
 
-If the gateway gets no JSON object back, it throws `LlmGatewayException`; if the object does not decode into `Sentiment`, deserialisation throws. There is no "maybe it's text" fallback. Treat either as a signal to inspect prompts.
+If the gateway gets no JSON object back, it throws `LlmGatewayException`. When the provider refused or cut off the answer, the exception's `reason` is `StreamErrorReason.IncompleteCompletion` with the finish reason. If the object does not decode into `Sentiment`, deserialisation throws. There is no "maybe it's text" fallback. Treat either as a signal to inspect prompts.
 
 ### 3. Use the typed result
 
@@ -100,7 +100,7 @@ You're back in normal Kotlin land with type safety.
 
 | Provider | Mechanism |
 |---|---|
-| OpenAI | `response_format = { type: "json_schema", json_schema = { ... } }` — first-class schema enforcement. |
+| OpenAI | `text.format` with `type: "json_schema"`, or `response_format` on Chat Completions. Mojentic sends `strict: false`, so optional properties work and the schema is guidance, not a guarantee. |
 | Anthropic | Synthetic forced tool `respond_in_json` with `tool_choice = { type: "tool", name: "respond_in_json" }`. The Anthropic API does not (yet) expose a first-class `response_format` knob; the broker hides this. |
 | Ollama | Sends the schema as Ollama's `format` field. Enforcement quality is model-dependent; expect occasional malformed output from smaller models. |
 
@@ -116,12 +116,15 @@ val config = CompletionConfig(responseFormat = ResponseFormat.Json(schema))
 broker.stream(model, messages, config = config).collect { /* ... */ }
 ```
 
-| Value | OpenAI request | Ollama request |
+| Value | OpenAI format | Ollama request |
 |---|---|---|
-| `null` (default) | No `response_format` | No `format` |
+| `null` (default) | None | No `format` |
 | `ResponseFormat.Text` | `{"type":"text"}` | No `format` |
 | `ResponseFormat.Json()` | `{"type":"json_object"}` | `format: "json"` |
-| `ResponseFormat.Json(schema)` | `{"type":"json_schema","json_schema":{"name":"response","schema":...}}` | `format: <schema>` |
+| `ResponseFormat.Json(schema)` | `{"type":"json_schema","name":"response","schema":...,"strict":false}` | `format: <schema>` |
+
+The OpenAI format is `text.format` on the Responses API. Chat Completions has it in
+`response_format`, with the schema fields inside `json_schema`.
 
 The OpenAI and Ollama gateways forward the format in `complete`, `stream`,
 and `generateStreamEvents` requests. The request records what you asked for.

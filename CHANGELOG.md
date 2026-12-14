@@ -10,6 +10,73 @@ patch versions move independently.
 
 ## [Unreleased]
 
+### Breaking changes and migration
+
+1. **`OpenAIGateway` uses the OpenAI Responses API** (`/responses`). OpenAI's newer
+   reasoning models accept function tools only there. **If `host` is another
+   OpenAI-compatible server, add `api = OpenAIApi.ChatCompletions`.** That setting sends
+   the same requests as 3.x, except for the reasoning changes below. The host and the model
+   name never select the API. For OpenAI itself, on the Responses API:
+   - `usage` has `input_tokens` and `output_tokens` in place of `prompt_tokens` and
+     `completion_tokens`.
+   - `temperature` and `maxTokens` (as `max_output_tokens`) are sent for every model. Some
+     models reject `temperature`, and the HTTP 400 is the error. Remove the setting for
+     those models.
+   - Each request sets `store: false`.
+   - `LlmBroker.stream` throws `LlmGatewayException` for a truncated, refused or failed
+     response, after the content that arrived.
+2. **Reasoning effort is sent as you set it, on both OpenAI APIs.** `DISABLED` sends `none`,
+   and `XHIGH` sends `xhigh`. Both failed before. `LOW`, `MEDIUM` and `HIGH` are sent for
+   every model. 3.x dropped them with a warning for a model that it did not know as a
+   reasoning model. Remove the setting for a model that does not support it. `ENABLED` still
+   fails before the request. A `reasoningProfile` now also fails, because OpenAI has no
+   equivalent.
+3. **Reasoning effort is sent to Anthropic.** `LOW`, `MEDIUM`, `HIGH` and `XHIGH` send
+   `output_config.effort`. `DISABLED` and `ENABLED` send `thinking` with the type `disabled`
+   or `adaptive`. 3.x ignored `LOW`, `MEDIUM` and `HIGH` with a warning, and rejected the
+   others. Remove the setting for a model that does not support it.
+4. **`OpenAIModelRegistry` does not guess from a model's name.** On Chat Completions, an
+   unregistered model gets `max_tokens`, also when its name contains `o1`, `o3`, `o4` or
+   `gpt-5`.
+5. **`ChatSession` streams keep the same history as `send`.** Without `preserveReasoning`,
+   both keep only the question and the text of the final answer. After a streamed tool loop,
+   3.x joined the text of all rounds, and kept the tool calls without their results.
+6. **`Tracer.recordLlmCall` has a new last parameter, `metadata: JsonObject?`.** Add it to
+   your `Tracer` implementations that override the function.
+7. **Recompile code that uses these types.** `LlmMessage`, `LlmGatewayResponse` and
+   `CompletionEvidence` have a new last property `nativeItems`, `LlmCallEvent` has
+   `metadata`, `LlmGatewayException` has `reason`, and `OpenAIGateway` has `api`. All have
+   defaults, so source that constructs them does not change. Their JVM constructor and
+   `copy` signatures do.
+8. **`CompletionConfig.rejectNewReasoningControls` is removed.** It was public only for the
+   gateway modules. A custom gateway must send or reject the efforts itself.
+
+### Added
+
+- `OpenAIApi`, and the `api` argument of `OpenAIGateway`.
+- `nativeItems` on `LlmMessage` and `LlmGatewayResponse` (`NativeItems`): the provider's own
+  record of an assistant turn, with its encrypted reasoning. The broker always sends it back
+  inside a tool loop, because without it the model loses its reasoning and the API usually
+  does not report that. If you edit an assistant message, set its `nativeItems` to `null`.
+- `ChatSession` accepts `preserveReasoning = true` with the Responses API, and then keeps the
+  whole turn, with its tool calls and results, for later user turns.
+- Response metadata reports reasoning that the API did not use, under
+  `input_transformations`, and the gateway logs a warning.
+- Retained reasoning without `encrypted_content` fails before the request.
+- `LlmGatewayException.reason` gives a `StreamErrorReason`. A structured request that the
+  model refused or did not finish has `IncompleteCompletion`, with the finish reason.
+- Trace events for LLM calls and responses record the OpenAI API in `metadata`, under `api`.
+  A custom gateway can name its API with `LlmGateway.completionApi`.
+- Recovery capabilities for OpenAI Responses. The provider codes `validation_error` and
+  `invalid_prompt` are in the safe-code list.
+- An [OpenAI guide](docs/use-cases/openai.md), and the live example
+  `examples/openai-responses-tools`.
+
+### Fixed
+
+- An Anthropic response or stream with a `redacted_thinking` block no longer fails.
+- An Anthropic tool call without arguments now counts as the first token.
+
 ### Changed
 
 - Update kotlinx-serialization from 1.11.0 to 1.12.0, then to 1.13.0.

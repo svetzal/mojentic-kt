@@ -17,7 +17,8 @@ package com.mojentic.llm
  * @property reasoningProfile Caller-selected capability contract, never inferred from a model name.
  * @property streamTimeSource Ordinary stream timing source, monotonic by default. Recovery uses its policy
  * monotonicClock instead. Inject a controlled source for deterministic measurements.
- * @property preserveReasoning Opt-in retention of completed native assistant reasoning in tool history.
+ * @property preserveReasoning Opt-in retention of the model's own reasoning, in tool history and between the
+ * turns of a [ChatSession]. [NativeItems] are kept inside a tool loop without it.
  * @property maxToolIterations Optional ceiling on broker tool-recursion depth; null is unlimited.
  * @property responseFormat Optional output format forwarded by gateways in streaming and
  *           non-streaming requests. Null keeps the provider default. See [ResponseFormat].

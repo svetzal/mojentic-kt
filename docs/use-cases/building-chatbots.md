@@ -97,6 +97,8 @@ Tool calls run one at a time by default. To run the calls of one assistant turn 
 val broker = LlmBroker(gateway, toolRunner = ParallelToolRunner(maxConcurrency = 4))
 ```
 
+The session keeps the question and the final answer of each turn. To keep the tool calls, the tool results and the model's reasoning for later turns, set `CompletionConfig(preserveReasoning = true)`. See [the OpenAI guide](openai.md#reasoning-between-requests) and [Native Reasoning](native-reasoning.md) for what each provider supports.
+
 ## Streaming
 
 For UIs that want token-by-token output, switch from `send` to `stream`:

@@ -1,8 +1,9 @@
-# Native reasoning and migration to 3.0
+# Native reasoning
 
 Native reasoning remains separate from visible content: responses use `thinking`,
 streams use `ThinkingChunk`, and caller-owned assistant history uses
-`LlmMessage.reasoningContent`. Tool results never carry assistant reasoning.
+`LlmMessage.reasoningContent`. Tool results never carry assistant reasoning. OpenAI returns its reasoning in encrypted
+form only, as `nativeItems`. See [the OpenAI guide](openai.md#reasoning-between-requests).
 
 ```kotlin
 val config = CompletionConfig(
@@ -25,29 +26,43 @@ Omitting `reasoningEffort` sends no effort or enablement field. It leaves the
 provider default unknown, even with a profile or retention selected. Disabled
 and Enabled are separate controls, as are High and XHigh.
 
-| Kotlin effort | Ollama `think` | oMLX |
-| --- | --- | --- |
-| `null` | omitted | both fields omitted |
-| `DISABLED` | boolean `false` | boolean `enable_thinking: false` |
-| `ENABLED` | boolean `true` | boolean `enable_thinking: true` |
-| `LOW` | string `"low"` | `reasoning_effort: "low"` |
-| `MEDIUM` | string `"medium"` | `reasoning_effort: "medium"` |
-| `HIGH` | string `"high"` | `reasoning_effort: "high"` |
-| `XHIGH` | string `"xhigh"` | `reasoning_effort: "xhigh"` |
+| Kotlin effort | Ollama `think` | oMLX | OpenAI effort | Anthropic |
+| --- | --- | --- | --- | --- |
+| `null` | omitted | both fields omitted | omitted | both fields omitted |
+| `DISABLED` | boolean `false` | boolean `enable_thinking: false` | `"none"` | `thinking: {"type": "disabled"}` |
+| `ENABLED` | boolean `true` | boolean `enable_thinking: true` | rejected | `thinking: {"type": "adaptive"}` |
+| `LOW` | string `"low"` | `reasoning_effort: "low"` | `"low"` | `output_config: {"effort": "low"}` |
+| `MEDIUM` | string `"medium"` | `reasoning_effort: "medium"` | `"medium"` | `output_config: {"effort": "medium"}` |
+| `HIGH` | string `"high"` | `reasoning_effort: "high"` | `"high"` | `output_config: {"effort": "high"}` |
+| `XHIGH` | string `"xhigh"` | `reasoning_effort: "xhigh"` | `"xhigh"` | `output_config: {"effort": "xhigh"}` |
+
+The OpenAI effort is `reasoning.effort` on the Responses API and `reasoning_effort` on Chat
+Completions.
+
+A gateway sends the effort that you set for every model. It does not use the model name, drop
+the effort or replace it. If the model does not support the effort, the provider's HTTP 400 is
+the error. If the provider has no native value for it, the gateway throws
+`LlmGatewayException` before the request. Versions before 4.0 dropped the effort with a warning
+for an OpenAI model that the registry did not know, and for every Anthropic model.
+
+| Control | OpenAI Responses | OpenAI Chat Completions | Anthropic |
+| --- | --- | --- | --- |
+| `reasoningProfile` | rejected | rejected | checked, then not sent |
+| `preserveReasoning` | keeps `nativeItems` between user turns | rejected | rejected |
+| `reasoningContent` in messages | rejected | rejected | rejected |
+
+Anthropic can reject an effort together with a forced tool. `completeJson` forces one.
 
 In 2.1, Ollama collapsed Low, Medium and High to boolean `true`. Select Enabled
 in 3.0 if boolean enablement is the behavior you need. oMLX's existing named
-Low/Medium/High mappings remain unchanged. Existing OpenAI named Low/Medium/High
-handling and Anthropic's legacy warning/ignore behavior remain unchanged.
-Those adapters reject the new boolean controls, XHigh and automatic native
-retention explicitly; OpenAI also rejects oMLX native history. A profile can
-validate legacy efforts on either adapter, but does not add provider support.
+Low/Medium/High mappings remain unchanged.
 
 Retention defaults to false. When true, the broker retains each completed
 assistant response once, with its visible content, reasoning and all tool calls,
 then appends the associated tool results. It uses that transcript for ordinary
 and streamed continuations. Sessions also retain completed turns for the next
-user message. When false, legacy continuation and session behavior is preserved.
+user message. When false, sessions keep only the question and the answer. A response with
+`nativeItems` is always retained inside its own tool loop, whatever the setting.
 Caller-supplied history is explicit and is serialized independently of automatic
 retention: Ollama uses `thinking`, oMLX uses `reasoning_content` on assistants.
 

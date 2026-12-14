@@ -82,6 +82,9 @@ dependencies {
 Dokka HTML output will be published to GitHub Pages on every `v*` tag.
 Handwritten use-case guides will live under `docs/use-cases/`.
 
+The OpenAI gateway uses the Responses API. For a server that has only Chat Completions, pass
+`api = OpenAIApi.ChatCompletions`. See the [OpenAI guide](docs/use-cases/openai.md).
+
 See [request fidelity and 3.0 migration](docs/use-cases/request-fidelity.md) for
 nullable completion settings and provider output limits.
 

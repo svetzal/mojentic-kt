@@ -3,7 +3,7 @@
 f89d64e268eed43c5a9aa0e1ac7a124792e7831e0c612fed8106c5fadacf9685  mojentic-anthropic/api/jvm/mojentic-anthropic.api
 bbf95c4458a4bfdbc844c2efbeeae9db05a60e7571bd89e5defb5c4058ce7c8f  mojentic-anthropic/src/commonTest/kotlin/com/mojentic/anthropic/AnthropicGatewayTest.kt
 8d75318735b47f4d07d30cb7bcb426947774b1f9246ff24cd5d1e7b5f2433bd8  mojentic-core/api/jvm/mojentic-core.api
-a6de8950b7687f53c0774061c7d5d9dd1d62fcdb497f58a126b7ba7283efceec  mojentic-core/src/commonMain/kotlin/com/mojentic/llm/CompletionConfig.kt
+d901857317e0334b6e3c597eccf5f5905cfcac7f920020ca658c9fcbeafd67ff  mojentic-core/src/commonMain/kotlin/com/mojentic/llm/CompletionConfig.kt
 1b7a3404ab86d7cfdffac2dce6bdbc1aa4338ca12a4c19f31ec9c4eb941418aa  mojentic-core/src/commonMain/kotlin/com/mojentic/llm/LlmGateway.kt
 c35a8e8e08b62d7486d4cd98f02add6a01254d70f71b89dd1738c916514f6528  mojentic-core/src/commonMain/kotlin/com/mojentic/llm/ModelContextWindow.kt
 039487dad1180d89e88d1c495a039c64c559085bb945d710abdccd462a1f015d  mojentic-ollama/api/jvm/mojentic-ollama.api

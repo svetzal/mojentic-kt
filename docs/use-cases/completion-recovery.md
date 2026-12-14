@@ -30,7 +30,7 @@ try {
 }
 ```
 
-Use `OpenAIGateway(apiKey = yourApiKey)` for OpenAI Chat Completions, or
+Use `OpenAIGateway(apiKey = yourApiKey)` for OpenAI, or
 `OmlxGateway(host = "http://localhost:8000")` for oMLX. For structured calls,
 pass the same config to `broker.completeJson<MyResult>(model, messages, config)`
 or `gateway.completeJsonResponse(model, messages, schema, config)`. Request
@@ -144,7 +144,8 @@ For tool-free terminal evidence use `broker.generateStreamEvents(model,
 messages, config)`. Its terminal `Error(RequestFailed(...))` contains the safe
 `RecoveryException`; inspect its cause explicitly to obtain bounded attempt
 history. It never executes tools. `Completed` requires Ollama `done: true` with
-`done_reason: "stop"`, or OpenAI/oMLX normal finish plus `[DONE]`. EOF, a keepalive or
+`done_reason: "stop"`, an OpenAI `response.completed` event, or an OpenAI Chat
+Completions/oMLX normal finish plus `[DONE]`. EOF, a keepalive or
 local socket closure never proves completion or remote inference termination.
 
 A keepalive-only transport failure can recover subject to the provider admission rules above.
@@ -192,13 +193,15 @@ completion at the named endpoint; OpenAI, Ollama and oMLX also expose tool-free
 
 | Adapter / endpoint scope | Local request cancellation | Remote request cancellation | Request status | Idempotency | Exact-attempt termination |
 | --- | --- | --- | --- | --- | --- |
+| OpenAI Responses `POST /v1/responses` | supported | unsupported | unsupported | unsupported | unknown |
 | OpenAI Chat Completions `POST /v1/chat/completions` | supported | unsupported | unsupported | unknown | unknown |
 | Anthropic Messages `POST /v1/messages` | supported | unsupported | unsupported | unknown | unknown |
 | Ollama `POST /api/chat` | supported | unsupported | unsupported | unknown | unknown |
 | oMLX `POST /v1/chat/completions` | supported | unsupported | unsupported | unknown | unknown |
 
 Every facility contains `status`, `endpointScope`, `inspectedOn`, `documentation`
-and `rationale`. Inspection date: **2026-10-17**. Supported means implemented in
+and `rationale`. Inspection date: **2026-10-17**, and
+**2026-12-14** for OpenAI Responses. Supported means implemented in
 this adapter's declared scope. Unsupported means the adapter exposes no such
 operation; it is not a claim about every API a provider offers. Unknown means
 inspected evidence cannot establish the guarantee. Custom `LlmGateway`
@@ -206,7 +209,7 @@ implementations inherit unknown values, null inspection dates and empty source
 lists until they provide declarations.
 
 ```kotlin
-// gateway: LlmGateway (any of the four completion adapters)
+// gateway: LlmGateway (any completion adapter)
 val facilities = gateway.recoveryCapabilities
 val cancellation = facilities.localRequestCancellation
 println(cancellation.status)
@@ -223,12 +226,19 @@ Evidence inspected for these declarations:
   documents cancellation through the calling coroutine. Default clients support
   local cancellation; custom engines own transport cleanup. Neither establishes
   that remote inference stopped.
+- OpenAI [background mode](https://developers.openai.com/api/docs/guides/background),
+  [cancel](https://developers.openai.com/api/reference/resources/responses/methods/cancel),
+  [retrieve](https://developers.openai.com/api/reference/resources/responses/methods/retrieve)
+  and [create](https://developers.openai.com/api/reference/resources/responses/methods/create)
+  describe Responses. The guide says to close the connection to cancel a synchronous
+  response, which is the only kind this adapter creates. Cancel and retrieve need a
+  background or stored response, and this adapter sends `store: false`. The create
+  reference describes no idempotency key.
 - OpenAI [create](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create)
   and [retrieve](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/retrieve)
   describe Chat Completions. Retrieval requires `store=true` and a completed
   chat ID, so it cannot resolve an ambiguous in-flight attempt. This adapter
-  exposes no remote cancel/status operation. Responses cancellation is outside
-  this endpoint scope.
+  exposes no remote cancel/status operation.
 - Anthropic [Messages](https://platform.claude.com/docs/en/api/http/messages)
   describes the synchronous/streaming Messages endpoint. This adapter exposes
   no individual-request cancel/status operation; Message Batches facilities
@@ -243,21 +253,24 @@ Evidence inspected for these declarations:
   establish that an exact attempt ended.
 
 None of these inspected endpoint references establishes a resend deduplication
-contract used here: idempotency remains unknown. All four adapters lack an
+contract used here. Idempotency is unknown, or unsupported for OpenAI Responses. All adapters lack an
 exact-attempt termination evidence source, so termination remains unknown even
-when HTTP closes. Embeddings, realtime, batch, Responses and model management
+when HTTP closes. Embeddings, realtime, batch and model management
 are outside this declaration. A custom host's provider guarantees remain
 unverified; these values describe this adapter's facilities, not that server.
 
-OpenAI uses its existing model registry: supported reasoning models omit temperature
-and use `max_completion_tokens` with `reasoning_effort`; other models retain
-`temperature` and `max_tokens`. Unsupported controls are not invented. The semantic
-request bytes, schema and adapted messages are frozen before the first attempt.
-Recovery streams request `stream_options.include_usage`; validated terminal usage,
+[The OpenAI guide](openai.md#what-each-api-receives) lists the controls that each API
+receives. Recovery does not change them. The semantic request bytes, schema, adapted
+messages and native items are frozen before the first attempt. Recovery streams on Chat
+Completions request `stream_options.include_usage`; validated terminal usage,
 provider model and finish reason survive into tool-free completion evidence.
 Opt-in structured responses also retain the provider's available reasoning text;
-legacy structured responses keep their existing behavior. No additional native
-reasoning-history representation is introduced.
+legacy structured responses keep their existing behavior.
+
+On Responses, text and tool-call arguments veto resending. Reasoning events and
+events that the library does not know are raw progress only. A complete call in
+`response.output_item.done` counts as observed, but tool calls are delivered only
+after `response.completed`.
 
 OpenAI and Anthropic adapters use remote-provider no-hook admission behavior even
 with a custom host. If that host serves local inference, configure an explicit
@@ -296,8 +309,8 @@ using ordinary Messages HTTP requests. `completeJson` retains the synthetic
 `respond_in_json` tool and schema; it does not introduce `response_format`.
 `gateway.stream`, `broker.stream` and `session.stream` retain their existing
 content, thinking and completed-tool events. The provider's existing message
-adaptation, max tokens and temperature controls remain unchanged. Unsupported
-`reasoningEffort` stays unsupported; recovery adds no new generation control.
+adaptation, max tokens, temperature and [reasoning controls](native-reasoning.md)
+are the same with and without recovery.
 
 With `recovery = null`, Anthropic keeps its legacy errors and permissive stream
 handling. With a recovery policy, malformed frames, missing terminal evidence
@@ -336,7 +349,7 @@ Recovery evidence uses `RecoveryProvider` and `RecoveryOperation` from
 | --- | --- |
 | Ollama | `RecoveryProvider.OLLAMA` |
 | oMLX | `RecoveryProvider.OMLX` |
-| OpenAI Chat Completions | `RecoveryProvider.OPENAI` |
+| OpenAI, both APIs | `RecoveryProvider.OPENAI` |
 | Anthropic Messages | `RecoveryProvider.ANTHROPIC` |
 
 Ordinary gateway, broker and session completions report `COMPLETE`. Structured

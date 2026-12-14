@@ -42,7 +42,7 @@ Three sections, mirroring the other Mojentic ports:
 |---|---|
 | `mojentic-core` | Vendor-neutral types (`LlmMessage`, `LlmBroker`, `LlmGateway`, tool interfaces, tracer, task list, file tools, realtime broker, gateway interfaces). |
 | `mojentic-ollama` | Ollama gateway. |
-| `mojentic-openai` | OpenAI gateway (Chat Completions API), and the oMLX gateway for local models on Apple Silicon (`com.mojentic.omlx`). |
+| `mojentic-openai` | OpenAI gateway (Responses API by default, or Chat Completions), and the oMLX gateway for local models on Apple Silicon (`com.mojentic.omlx`). |
 | `mojentic-anthropic` | Anthropic gateway (Messages API). |
 | `mojentic-realtime-openai` | OpenAI Realtime gateway over WebSockets. |
 | `mojentic-websearch-serpapi` | SerpApi-backed web search tool. |
