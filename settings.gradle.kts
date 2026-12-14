@@ -70,3 +70,6 @@ include(":examples:anthropic-simple")
 
 // oMLX examples (JVM-only Gradle subprojects)
 include(":examples:omlx-simple")
+
+// OpenAI Responses API example (JVM-only Gradle subproject)
+include(":examples:openai-responses-tools")
