@@ -20,10 +20,12 @@ findings:
 | Android lint `protos` 32.5.3 | `androidLintTool` | CVE-2008-0986 |
 | `kotlin-logging-android` 8.0.7 | Library Android classpaths | CVE-2012-2055 |
 
-The suppression file covers these CVEs only for the earlier versions (Dokka
-2.2.0, Android lint 32.4.1, kotlin-logging 8.0.4). Its entries match exact
-versions so that upgrades return for human review. That review is outstanding;
-no suppression was added or edited, and all entries expire on 2026-12-23.
+Stacey reviewed these findings on 2026-12-14. None has an upstream fix: every
+tool above is at its newest stable release. The suppression file now matches the
+versions in the table, and every entry expires on 2027-03-14. The audit then
+passed, with 313 dependencies scanned and no unsuppressed finding. The review
+also removed the unused OpenTelemetry entry and narrowed two Kotlin entries to
+the artifacts that the audit matches.
 
 ## Correction and scope (2026-10-23, Dependency-Check 13.0.0)
 
