@@ -2,6 +2,7 @@ package com.mojentic.llm
 
 import com.mojentic.llm.tools.LlmTool
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -19,9 +20,10 @@ import kotlinx.coroutines.sync.withLock
  * - [stream] — cold `Flow` of [StreamEvent]; history is updated atomically
  *   once the flow completes.
  *
- * With [CompletionConfig.preserveReasoning], completed assistant/tool transcripts
- * retain native reasoning for subsequent user turns. Failed or cancelled turns
- * roll back without adding native history.
+ * With [CompletionConfig.preserveReasoning], the session keeps every message of a
+ * completed turn, tool calls, tool results and native items included, so that later
+ * turns can use the reasoning. Otherwise it keeps only the question and the answer.
+ * Failed or cancelled turns roll back without adding native history.
  *
  * The session is the Kotlin analogue of the Python reference's `ChatSession`.
  *
@@ -56,16 +58,7 @@ public class ChatSession(
             before to history.toList()
         }
         return try {
-            var completed: List<LlmMessage>? = null
-            val response = broker.completeConversation(model, conversation, tools, config, null) { completed = it }
-            mutex.withLock {
-                if (config.preserveReasoning) {
-                    history += completed.orEmpty().drop(conversation.size)
-                } else {
-                    history += LlmMessage.assistant(content = response.content, toolCalls = response.toolCalls.takeIf { it.isNotEmpty() })
-                }
-            }
-            response
+            broker.completeConversation(model, conversation, tools, config, null) { keep(it.drop(conversation.size)) }
         } catch (t: Throwable) {
             mutex.withLock {
                 history.clear()
@@ -88,28 +81,8 @@ public class ChatSession(
             history += LlmMessage.user(message)
             before to history.toList()
         }
-        val contentBuilder = StringBuilder()
-        val toolCalls = mutableListOf<LlmToolCall>()
         try {
-            var completed: List<LlmMessage>? = null
-            broker.streamConversation(model, conversation, tools, config, null) { completed = it }.collect { event ->
-                when (event) {
-                    is StreamEvent.TextChunk -> contentBuilder.append(event.text)
-                    is StreamEvent.ToolCall -> toolCalls += event.call
-                    is StreamEvent.ToolResult, is StreamEvent.ThinkingChunk, is StreamEvent.Completed -> Unit
-                }
-                emit(event)
-            }
-            mutex.withLock {
-                if (config.preserveReasoning) {
-                    history += completed.orEmpty().drop(conversation.size)
-                } else {
-                    history += LlmMessage.assistant(
-                        content = contentBuilder.toString().ifEmpty { null },
-                        toolCalls = toolCalls.takeIf { it.isNotEmpty() },
-                    )
-                }
-            }
+            emitAll(broker.streamConversation(model, conversation, tools, config, null) { keep(it.drop(conversation.size)) })
         } catch (t: Throwable) {
             mutex.withLock {
                 history.clear()
@@ -117,6 +90,11 @@ public class ChatSession(
             }
             throw t
         }
+    }
+
+    /** Adds the messages that followed the question. Without [CompletionConfig.preserveReasoning], only the answer's text. */
+    private suspend fun keep(turn: List<LlmMessage>) = mutex.withLock {
+        history += if (config.preserveReasoning) turn else listOf(LlmMessage.assistant(turn.last().content))
     }
 
     /** Return an immutable snapshot of the current message history. */

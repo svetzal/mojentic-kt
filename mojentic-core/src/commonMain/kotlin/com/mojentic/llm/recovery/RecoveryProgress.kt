@@ -8,7 +8,11 @@ import kotlinx.serialization.json.JsonPrimitive
 /** Observe provider output before any user capture callback; never expose its text. */
 internal fun observedProgress(status: Int?, bytes: ByteArray): RecoveryProgress {
     val success = status in 200..299
-    if (success) anthropicProgress(bytes)?.let { return it }
+    val provider = if (success) responsesBodyProgress(bytes) ?: anthropicProgress(bytes) else null
+    return provider ?: messageProgress(status, bytes, success)
+}
+
+private fun messageProgress(status: Int?, bytes: ByteArray, success: Boolean): RecoveryProgress {
     val body = bytes.decodeToString()
     val message = if (success) responseMessage(body) else null
     val content = message?.hasText("content") ?: (success && CONTENT_PREFIX.containsMatchIn(body))
@@ -48,22 +52,20 @@ private fun JsonObject.hasReasoning(): Boolean = hasText("thinking") || hasText(
 
 /** Conservative semantic observation includes incomplete frames before capture and parsing. */
 internal fun streamingProgress(bytes: ByteArray): RecoveryProgress {
-    val body = bytes.decodeToString()
-    val keys = decodedSemanticKeys(body)
+    val (responsesEvents, otherLines) = bytes.decodeToString().lines().partition(::isResponsesEvent)
+    val keys = decodedSemanticKeys(otherLines.joinToString("\n"))
     val content = CONTENT_PREFIX.containsMatchIn(keys)
     val reasoning = REASONING_PREFIX.containsMatchIn(keys)
     val tools = TOOL_PREFIX.containsMatchIn(keys) || ANTHROPIC_TOOL.containsMatchIn(keys)
-    var counts = RecoverySemanticProgress()
-    body.lineSequence().forEach { line ->
+    val frames = responsesEvents.map(::responsesEventProgress) + otherLines.map { line ->
         val payload = line.removePrefix("data:").trim()
-        val root = runCatching { Json.parseToJsonElement(payload) as? JsonObject }.getOrNull()
-        val frame = semanticFrame(root)
-        counts = counts.copy(
-            contentBytes = counts.contentBytes + frame.contentBytes,
-            reasoningBytes = counts.reasoningBytes + frame.reasoningBytes,
-            toolFragments = counts.toolFragments + frame.toolFragments,
-        )
+        semanticFrame(runCatching { Json.parseToJsonElement(payload) as? JsonObject }.getOrNull())
     }
+    val counts = RecoverySemanticProgress(
+        contentBytes = frames.sumOf { it.contentBytes },
+        reasoningBytes = frames.sumOf { it.reasoningBytes },
+        toolFragments = frames.sumOf { it.toolFragments },
+    )
     return RecoveryProgress(
         true,
         bytes.size.toLong(),

@@ -32,6 +32,7 @@ public class TracerSystem(
         temperature: Double?,
         tools: List<String>?,
         correlationId: String?,
+        metadata: JsonObject?,
     ) {
         if (!_enabled) return
         eventStore.store(
@@ -42,6 +43,7 @@ public class TracerSystem(
                 messages = messages,
                 temperature = temperature,
                 tools = tools,
+                metadata = metadata,
             ),
         )
     }

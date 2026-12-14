@@ -30,10 +30,10 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 
 /** Completions through `POST /chat/completions`. */
-internal class OpenAIChatCompletions(private val transport: OpenAITransport, private val json: Json) {
-    val recoveryCapabilities: RecoveryCapabilities get() = openAIRecoveryCapabilities
+internal class OpenAIChatCompletions(private val transport: OpenAITransport, private val json: Json) : OpenAICompletions {
+    override val recoveryCapabilities: RecoveryCapabilities get() = openAIChatCompletionsRecoveryCapabilities
 
-    suspend fun complete(
+    override suspend fun complete(
         model: String,
         messages: List<LlmMessage>,
         tools: List<LlmTool>?,
@@ -61,7 +61,7 @@ internal class OpenAIChatCompletions(private val transport: OpenAITransport, pri
         )
     }
 
-    suspend fun completeJsonResponse(
+    override suspend fun completeJsonResponse(
         model: String,
         messages: List<LlmMessage>,
         schema: JsonObject,
@@ -92,7 +92,7 @@ internal class OpenAIChatCompletions(private val transport: OpenAITransport, pri
         )
     }
 
-    fun stream(
+    override fun stream(
         model: String,
         messages: List<LlmMessage>,
         tools: List<LlmTool>?,
@@ -133,7 +133,7 @@ internal class OpenAIChatCompletions(private val transport: OpenAITransport, pri
         }
     }.buffer(Channel.RENDEZVOUS)
 
-    fun streamEvents(
+    override fun streamEvents(
         model: String,
         messages: List<LlmMessage>,
         config: CompletionConfig,

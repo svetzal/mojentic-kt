@@ -52,6 +52,7 @@ class OpenAILegacyStreamTimingTest {
                     addHandler { respond(body, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "text/event-stream")) }
                 },
             ),
+            api = OpenAIApi.ChatCompletions,
         )
         val server = async {
             body.writeStringUtf8(frame("Par"))

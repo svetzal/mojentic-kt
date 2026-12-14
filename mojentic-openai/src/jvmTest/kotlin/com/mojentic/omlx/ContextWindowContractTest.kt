@@ -10,6 +10,7 @@ import com.mojentic.llm.ModelContextWindow
 import com.mojentic.llm.tools.LlmTool
 import com.mojentic.ollama.OllamaGateway
 import com.mojentic.ollama.effectiveContextWindow
+import com.mojentic.openai.OpenAIApi
 import com.mojentic.openai.OpenAIGateway
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -84,7 +85,7 @@ class ContextWindowContractTest {
     @Test
     fun registryLookupHasAnActiveZeroRequestObserverAndNegativeControl() = runTest {
         RecoveryScriptedTransport(emptyList()).use { server ->
-            val gateway = OpenAIGateway("contract-key", "${server.url}/v1", engine = server.engine)
+            val gateway = OpenAIGateway("contract-key", "${server.url}/v1", engine = server.engine, api = OpenAIApi.ChatCompletions)
             try {
                 for (element in contract.getValue("registry_cases").jsonArray) {
                     val row = element.jsonObject
@@ -219,7 +220,7 @@ class ContextWindowContractTest {
                 val gateway = when (provider) {
                     "ollama" -> OllamaGateway(server.url, engine = server.engine)
                     "omlx" -> OmlxGateway(server.url, apiKey = "contract-key", engine = server.engine)
-                    else -> OpenAIGateway("contract-key", "${server.url}/v1", engine = server.engine)
+                    else -> OpenAIGateway("contract-key", "${server.url}/v1", engine = server.engine, api = OpenAIApi.ChatCompletions)
                 }
                 try {
                     if (provider == "ollama") {

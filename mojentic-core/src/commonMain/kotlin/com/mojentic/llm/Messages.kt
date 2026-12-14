@@ -1,5 +1,6 @@
 package com.mojentic.llm
 
+import com.mojentic.errors.LlmGatewayException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -62,6 +63,9 @@ public data class LlmToolCall(val id: String? = null, val name: String, val argu
  * @property contentParts Rich content parts (text + images), when present.
  * @property toolCalls Tool-call requests issued by an assistant message, or
  *           the call to which a tool message is responding.
+ * @property nativeItems The provider's own record of an assistant turn. The broker adds it during a tool loop.
+ *           It takes the place of [content] and [toolCalls] on the API that returned it, so set it to null
+ *           when you edit the message.
  */
 @Serializable
 public data class LlmMessage(
@@ -70,6 +74,7 @@ public data class LlmMessage(
     val contentParts: List<MessageContent>? = null,
     val toolCalls: List<LlmToolCall>? = null,
     val reasoningContent: String? = null,
+    val nativeItems: NativeItems? = null,
 ) {
     public companion object {
         public fun system(content: String): LlmMessage = LlmMessage(role = MessageRole.System, content = content)
@@ -108,6 +113,8 @@ public fun LlmMessage.messageText(): String? = content ?: contentParts
  * @property providerModel Model name the provider reported, which can differ from the requested model.
  * @property finishReason Provider finish reason (for example `stop`, `length`, `tool_calls`).
  * @property metadata Other provider-reported response metadata (for example Ollama durations).
+ * @property nativeItems The provider's own record of the turn, for an API that needs it sent back. Copy it to
+ *           the assistant message if you run your own tool loop.
  */
 public data class LlmGatewayResponse(
     val content: String? = null,
@@ -118,4 +125,24 @@ public data class LlmGatewayResponse(
     val providerModel: String? = null,
     val finishReason: String? = null,
     val metadata: JsonObject? = null,
+    val nativeItems: NativeItems? = null,
 )
+
+/**
+ * The structured object of a [LlmGateway.completeJsonResponse] result.
+ *
+ * @throws LlmGatewayException If there is none. For a response that was refused or cut off, the
+ * [reason][LlmGatewayException.reason] is [StreamErrorReason.IncompleteCompletion] with the finish reason.
+ */
+public fun LlmGatewayResponse.requireStructuredJson(): JsonObject = structuredJson as? JsonObject ?: throw when (finishReason) {
+    null, "stop" -> LlmGatewayException("Structured-output response carried no JSON object")
+
+    else -> {
+        val evidence = CompletionEvidence(finishReason, usage, providerModel, metadata)
+        LlmGatewayException(
+            "Structured output is incomplete: the response finished with $finishReason",
+            completionEvidence = evidence,
+            reason = StreamErrorReason.IncompleteCompletion(evidence),
+        )
+    }
+}

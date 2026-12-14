@@ -22,6 +22,8 @@ internal object RecoveryMetadata {
         "request_too_large",
         "rate_limit_error",
         "api_error",
+        "validation_error",
+        "invalid_prompt",
     )
     private val uuid = Regex("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
     private val compactUuid = Regex("[0-9a-fA-F]{32}")
@@ -45,11 +47,16 @@ internal object RecoveryMetadata {
         val body = bytes.decodeToString()
         val documents = listOf(body) + body.lineSequence().map { it.removePrefix("data:").trim() }.toList()
         val received = documents.mapNotNull { document ->
-            val error = (parse(document) as? JsonObject)?.get("error") as? JsonObject
+            val error = errorObject(parse(document) as? JsonObject)
             ((error?.get("code") ?: error?.get("type")) as? JsonPrimitive)?.takeIf { it.isString }?.content
         }.distinct()
         return received.singleOrNull()?.takeIf { it in codes && !echoes(it, payload, apiKey) }
     }
+
+    // The OpenAI Responses stream nests a failure in `response`, or reports it as the event itself.
+    private fun errorObject(root: JsonObject?): JsonObject? = root?.get("error") as? JsonObject
+        ?: (root?.get("response") as? JsonObject)?.get("error") as? JsonObject
+        ?: root?.takeIf { it["type"] == JsonPrimitive("error") }?.let { JsonObject(it - "type") }
 
     private fun echoes(value: String, payload: String, apiKey: String?): Boolean =
         payload.contains(value) || apiKey?.takeIf { it.isNotEmpty() }?.let { it.contains(value) || value.contains(it) } == true ||

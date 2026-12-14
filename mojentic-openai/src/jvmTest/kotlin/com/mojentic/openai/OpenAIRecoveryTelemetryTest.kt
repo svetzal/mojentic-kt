@@ -40,7 +40,7 @@ class OpenAIRecoveryTelemetryTest {
             val body = frame + if (hasDone) "data: [DONE]\n\n" else ""
             val events = mutableListOf<RecoveryEvent>()
             RecoveryScriptedTransport(listOf(ScriptedReply(200, body), ScriptedReply(200, "must-not-replay"))).use { server ->
-                val gateway = OpenAIGateway("private-key", server.url, engine = server.engine)
+                val gateway = OpenAIGateway("private-key", server.url, engine = server.engine, api = OpenAIApi.ChatCompletions)
                 try {
                     val tracer = TracerSystem()
                     val output = mutableListOf<CompletionStreamEvent>()
@@ -101,7 +101,7 @@ class OpenAIRecoveryTelemetryTest {
             RecoveryScriptedTransport(
                 listOf(ScriptedReply(200, body, truncated = true, clientClosed = closed), ScriptedReply(200, "must-not-replay")),
             ).use { server ->
-                val gateway = OpenAIGateway("private-key", server.url, engine = server.engine)
+                val gateway = OpenAIGateway("private-key", server.url, engine = server.engine, api = OpenAIApi.ChatCompletions)
                 try {
                     lateinit var self: Job
                     val config = CompletionConfig(

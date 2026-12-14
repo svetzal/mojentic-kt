@@ -55,7 +55,7 @@ class OpenAIRecoveryPayloadTest {
             ),
         )
         RecoveryScriptedTransport(replies).use { server ->
-            val gateway = OpenAIGateway("credential-secret", server.url, engine = server.engine)
+            val gateway = OpenAIGateway("credential-secret", server.url, engine = server.engine, api = OpenAIApi.ChatCompletions)
             try {
                 val tools = listOf(RecoveryTestFixtures.countingTool {})
                 when (operation) {

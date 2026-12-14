@@ -30,6 +30,13 @@ public interface LlmGateway {
         get() = RecoveryCapabilities()
 
     /**
+     * The provider API that completions use, for a gateway that supports more than one. The broker
+     * records it in trace metadata under `api`. Null records nothing.
+     */
+    public val completionApi: String?
+        get() = null
+
+    /**
      * Single-shot completion.
      *
      * @param model Provider-side model identifier (e.g. `qwen2.5:7b` for Ollama).

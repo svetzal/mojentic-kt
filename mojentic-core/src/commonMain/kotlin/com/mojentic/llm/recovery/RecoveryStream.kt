@@ -37,8 +37,18 @@ public class RecoveryStream internal constructor(
     private var ended = false
     private var frameIndex = 0L
 
-    /** Reads a UTF-8 line without rewriting the captured HTTP body bytes. */
-    public suspend fun readLine(): String? {
+    /** Reads a UTF-8 line without rewriting the captured HTTP body bytes. The last line needs no line ending. */
+    public suspend fun readLine(): String? = nextLine() ?: pending.takeIf { it.isNotEmpty() }?.let { rest ->
+        val line = decode(rest.toByteArray())
+        pending.clear()
+        evidence.timing?.observe(line)
+        line
+    }
+
+    /** Like [readLine], but drops text after the last line ending. */
+    public suspend fun readTerminatedLine(): String? = nextLine()
+
+    private suspend fun nextLine(): String? {
         while (true) {
             currentCoroutineContext().ensureActive()
             val newline = pending.indexOf('\n'.code.toByte())
@@ -48,13 +58,7 @@ public class RecoveryStream internal constructor(
                 evidence.timing?.observe(line)
                 return line
             }
-            if (ended) {
-                if (pending.isEmpty()) return null
-                val line = decode(pending.toByteArray())
-                pending.clear()
-                evidence.timing?.observe(line)
-                return line
-            }
+            if (ended) return null
             val buffer = ByteArray(BUFFER_SIZE)
             val count = channel.readAvailable(buffer)
             if (count < 0) {
@@ -157,7 +161,15 @@ public class RecoveryStream internal constructor(
 
     private companion object {
         const val BUFFER_SIZE = 8192
-        val USAGE_KEYS = setOf("prompt_eval_count", "eval_count", "prompt_tokens", "completion_tokens", "total_tokens")
+        val USAGE_KEYS = setOf(
+            "prompt_eval_count",
+            "eval_count",
+            "prompt_tokens",
+            "completion_tokens",
+            "total_tokens",
+            "input_tokens",
+            "output_tokens",
+        )
         val DURATION_KEYS = setOf("total_duration", "load_duration", "prompt_eval_duration", "eval_duration")
     }
 }

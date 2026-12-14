@@ -13,6 +13,7 @@ import com.mojentic.llm.recovery.RecoveryPolicy
 import com.mojentic.llm.tools.LlmTool
 import com.mojentic.llm.tools.ToolDescriptor
 import com.mojentic.ollama.OllamaGateway
+import com.mojentic.openai.OpenAIApi
 import com.mojentic.openai.OpenAIGateway
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
@@ -157,7 +158,7 @@ class PackagedApiTest {
                         engine = server.engine,
                     )
                 } else {
-                    OpenAIGateway("test", "${server.url}/v1", engine = server.engine)
+                    OpenAIGateway("test", "${server.url}/v1", engine = server.engine, api = OpenAIApi.ChatCompletions)
                 }
                 try {
                     val response = gateway.complete(
@@ -286,7 +287,7 @@ class PackagedApiTest {
                         "ollama" -> OllamaGateway(server.url, engine = server.engine)
                         "omlx" -> OmlxGateway(server.url, apiKey = "test", engine = server.engine)
                         "anthropic" -> AnthropicGateway("test", server.url, engine = server.engine)
-                        else -> OpenAIGateway("test", "${server.url}/v1", engine = server.engine)
+                        else -> OpenAIGateway("test", "${server.url}/v1", engine = server.engine, api = OpenAIApi.ChatCompletions)
                     }
                     val delays = mutableListOf<Long>()
                     try {

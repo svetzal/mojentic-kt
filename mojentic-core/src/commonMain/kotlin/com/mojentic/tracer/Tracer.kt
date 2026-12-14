@@ -21,13 +21,17 @@ import kotlin.time.Duration
  * public surface does not depend on still-experimental `kotlin.uuid.Uuid`.
  */
 public interface Tracer {
-    /** Records caller sampling intent; null means the provider default was left unset. */
+    /**
+     * Records caller sampling intent; a null [temperature] means the provider default was left unset.
+     * [metadata] names the provider API under `api` when the gateway supports more than one.
+     */
     public suspend fun recordLlmCall(
         model: String,
         messages: List<LlmMessage>,
         temperature: Double?,
         tools: List<String>?,
         correlationId: String?,
+        metadata: JsonObject? = null,
     ) {
     }
 

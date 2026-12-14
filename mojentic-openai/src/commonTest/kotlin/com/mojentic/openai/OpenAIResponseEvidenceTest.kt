@@ -35,6 +35,7 @@ class OpenAIResponseEvidenceTest {
         engine = MockEngine {
             respond(body, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
         },
+        api = OpenAIApi.ChatCompletions,
     ).also { gateway = it }
 
     @Test

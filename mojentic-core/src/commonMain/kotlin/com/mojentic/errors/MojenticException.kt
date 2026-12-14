@@ -15,8 +15,10 @@ public sealed class MojenticException(message: String, cause: Throwable? = null)
 public class LlmGatewayException(
     message: String,
     cause: Throwable? = null,
-    /** Terminal stream evidence, including client timing, when a dispatched ordinary stream fails. */
+    /** What the provider reported before the failure. For a dispatched stream it includes client timing. */
     public val completionEvidence: com.mojentic.llm.CompletionEvidence? = null,
+    /** Why the completion failed, when the gateway can tell. It can contain the provider's error text. */
+    public val reason: com.mojentic.llm.StreamErrorReason? = null,
 ) : MojenticException(message, cause)
 
 /**

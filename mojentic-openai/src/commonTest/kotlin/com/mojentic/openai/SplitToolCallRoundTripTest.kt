@@ -63,7 +63,13 @@ class SplitToolCallRoundTripTest {
                 return "found"
             }
         }
-        val gateway = if (omlx) OmlxGateway(engine = engine) else OpenAIGateway(apiKey = "test", engine = engine)
+        val gateway = if (omlx) {
+            OmlxGateway(
+                engine = engine,
+            )
+        } else {
+            OpenAIGateway(apiKey = "test", engine = engine, api = OpenAIApi.ChatCompletions)
+        }
         try {
             val events = LlmBroker(gateway).stream("model", listOf(LlmMessage.user("look up today")), listOf(tool)).toList()
             assertEquals("call_split", events.filterIsInstance<StreamEvent.ToolCall>().single().call.id)

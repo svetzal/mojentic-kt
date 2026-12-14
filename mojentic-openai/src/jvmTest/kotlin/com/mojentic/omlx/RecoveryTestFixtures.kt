@@ -13,6 +13,7 @@ import com.mojentic.llm.recovery.RecoveryWire
 import com.mojentic.llm.tools.LlmTool
 import com.mojentic.llm.tools.ToolDescriptor
 import com.mojentic.ollama.OllamaGateway
+import com.mojentic.openai.OpenAIApi
 import com.mojentic.openai.OpenAIGateway
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -75,7 +76,7 @@ internal object RecoveryTestFixtures {
             val gateway = OllamaGateway(url, engine = engine)
             OwnedGateway(gateway, gateway::close)
         } else if (this == OPENAI) {
-            val gateway = OpenAIGateway("credential-secret", url, engine = engine)
+            val gateway = OpenAIGateway("credential-secret", url, engine = engine, api = OpenAIApi.ChatCompletions)
             OwnedGateway(gateway, gateway::close)
         } else {
             val gateway = OmlxGateway(url, apiKey = "credential-secret", timeout = timeout, engine = engine)

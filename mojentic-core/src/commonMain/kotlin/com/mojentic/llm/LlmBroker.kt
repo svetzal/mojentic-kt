@@ -1,6 +1,5 @@
 package com.mojentic.llm
 
-import com.mojentic.errors.LlmGatewayException
 import com.mojentic.errors.MaxToolIterationsExceededException
 import com.mojentic.internal.JsonSchemaGenerator
 import com.mojentic.llm.recovery.RecoveryException
@@ -13,6 +12,7 @@ import com.mojentic.tracer.Tracer
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
@@ -23,6 +23,7 @@ import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.time.Duration
 import kotlin.time.TimeSource
 import kotlin.uuid.ExperimentalUuidApi
@@ -43,7 +44,9 @@ private val logger = KotlinLogging.logger {}
  * - Dispatches tool calls through a [ToolRunner] (serial by default) and
  *   recursively re-prompts the LLM with the tool results.
  * - Honours [CompletionConfig.maxToolIterations] as a hard recursion ceiling.
- * - Retains completed native assistant reasoning with its tool calls only when
+ * - Sends a response's [LlmGatewayResponse.nativeItems] back during its tool loop, always.
+ *   Without them, some APIs lose the model's reasoning and do not report it.
+ * - Retains completed native assistant reasoning text with its tool calls only when
  *   [CompletionConfig.preserveReasoning] is selected. Failed/cancelled streams
  *   never produce a completed native transcript.
  * - Records observability hooks to a [Tracer] (no-op by default).
@@ -62,6 +65,12 @@ public class LlmBroker(
     private val toolRunner: ToolRunner = SerialToolRunner(),
     @PublishedApi internal val json: Json = DEFAULT_JSON,
 ) {
+    /**
+     * Completes a conversation, and runs the tools that the model calls until it answers.
+     *
+     * A response that the provider refused or cut off is returned like any other, without tool calls.
+     * Check [LlmGatewayResponse.finishReason]: only `stop` is a finished answer.
+     */
     public suspend fun complete(
         model: String,
         messages: List<LlmMessage>,
@@ -88,7 +97,10 @@ public class LlmBroker(
             return response
         }
         val outcomes = dispatchTools(response.toolCalls, tools, cid)
-        if (outcomes.isEmpty()) return response
+        if (outcomes.isEmpty()) {
+            onCompleted(messages + LlmMessage.assistant(response.content))
+            return response
+        }
         val nextMessages = messages + toolMessagesFor(outcomes, response, config)
         return completeConversation(
             model = model,
@@ -110,7 +122,7 @@ public class LlmBroker(
     ): LlmGatewayResponse {
         config.validateReasoning(messages.any { it.reasoningContent != null })
         val cid = correlationId ?: newCorrelationId()
-        tracer.recordLlmCall(model, messages, config.temperature, toolNames(tools), cid)
+        recordCall(model, messages, config, tools, cid)
         val mark = TimeSource.Monotonic.markNow()
         val response = gateway.complete(model, messages, tools.takeIf { it.isNotEmpty() }, config)
         recordResponse(model, response, response.content, mark.elapsedNow(), cid)
@@ -140,13 +152,34 @@ public class LlmBroker(
     ): JsonObject {
         config.validateReasoning(messages.any { it.reasoningContent != null })
         val cid = correlationId ?: newCorrelationId()
-        tracer.recordLlmCall(model, messages, config.temperature, tools = null, correlationId = cid)
+        recordCall(model, messages, config, tools = emptyList(), correlationId = cid)
         val mark = TimeSource.Monotonic.markNow()
         val response = gateway.completeJsonResponse(model, messages, schema, config)
-        val result = response.structuredJson as? JsonObject
-            ?: throw LlmGatewayException("Structured-output response carried no JSON object")
-        recordResponse(model, response, result.toString(), mark.elapsedNow(), cid)
-        return result
+        recordResponse(model, response, (response.structuredJson ?: response.content)?.toString(), mark.elapsedNow(), cid)
+        return response.requireStructuredJson()
+    }
+
+    /** Native items are private evidence, so the trace never holds them. */
+    private suspend fun recordCall(
+        model: String,
+        messages: List<LlmMessage>,
+        config: CompletionConfig,
+        tools: List<LlmTool>,
+        correlationId: String,
+    ) {
+        tracer.recordLlmCall(
+            model = model,
+            messages = messages.map { if (it.nativeItems == null) it else it.copy(nativeItems = null) },
+            temperature = config.temperature,
+            tools = toolNames(tools),
+            correlationId = correlationId,
+            metadata = traceMetadata(null),
+        )
+    }
+
+    private fun traceMetadata(reported: JsonObject?): JsonObject? {
+        val api = gateway.completionApi ?: return reported
+        return JsonObject(reported.orEmpty() + ("api" to JsonPrimitive(api)))
     }
 
     private suspend fun recordResponse(
@@ -165,7 +198,7 @@ public class LlmBroker(
             usage = response.usage,
             providerModel = response.providerModel,
             finishReason = response.finishReason,
-            metadata = response.metadata,
+            metadata = traceMetadata(response.metadata),
         )
     }
 
@@ -188,10 +221,11 @@ public class LlmBroker(
         config.validateReasoning(messages.any { it.reasoningContent != null })
         ensureBudget(config, model)
         val cid = correlationId ?: newCorrelationId()
-        tracer.recordLlmCall(model, messages, config.temperature, toolNames(tools), cid)
+        recordCall(model, messages, config, tools, cid)
         val accumulatedToolCalls = mutableListOf<LlmToolCall>()
         val contentBuilder = StringBuilder()
         val reasoningBuilder = StringBuilder()
+        var nativeItems: NativeItems? = null
         val mark = TimeSource.Monotonic.markNow()
         gateway.stream(model, messages, tools.takeIf { it.isNotEmpty() }, config).collect { event ->
             when (event) {
@@ -207,7 +241,10 @@ public class LlmBroker(
 
                 is GatewayStreamEvent.ToolCalls -> accumulatedToolCalls += event.calls
 
-                is GatewayStreamEvent.Completed -> emit(StreamEvent.Completed(event.evidence))
+                is GatewayStreamEvent.Completed -> {
+                    nativeItems = event.evidence.nativeItems
+                    emit(StreamEvent.Completed(event.evidence))
+                }
 
                 is GatewayStreamEvent.Raw -> { /* no-op by default */ }
             }
@@ -216,6 +253,7 @@ public class LlmBroker(
             content = contentBuilder.toString().ifEmpty { null },
             thinking = reasoningBuilder.toString().ifEmpty { null },
             toolCalls = accumulatedToolCalls,
+            nativeItems = nativeItems,
         )
         recordResponse(model, response, response.content, mark.elapsedNow(), cid)
         if (accumulatedToolCalls.isEmpty()) {
@@ -223,17 +261,11 @@ public class LlmBroker(
             return@flow
         }
         val outcomes = dispatchTools(accumulatedToolCalls, tools, cid)
-        if (outcomes.isEmpty()) return@flow
-        for (outcome in outcomes) {
-            emit(StreamEvent.ToolCall(outcome.call))
-            emit(
-                StreamEvent.ToolResult(
-                    call = outcome.call,
-                    result = outcome.result ?: errorJson(outcome.error),
-                    isError = !outcome.isOk,
-                ),
-            )
+        if (outcomes.isEmpty()) {
+            onCompleted(messages + LlmMessage.assistant(response.content))
+            return@flow
         }
+        outcomes.forEach { emitOutcome(it) }
         val nextMessages = messages + toolMessagesFor(outcomes, response, config)
         emitAll(
             streamConversation(
@@ -243,6 +275,17 @@ public class LlmBroker(
                 config = config.copy(maxToolIterations = config.maxToolIterations?.minus(1)),
                 correlationId = cid,
                 onCompleted = onCompleted,
+            ),
+        )
+    }
+
+    private suspend fun FlowCollector<StreamEvent>.emitOutcome(outcome: ToolOutcome) {
+        emit(StreamEvent.ToolCall(outcome.call))
+        emit(
+            StreamEvent.ToolResult(
+                call = outcome.call,
+                result = outcome.result ?: errorJson(outcome.error),
+                isError = !outcome.isOk,
             ),
         )
     }
@@ -283,7 +326,7 @@ public class LlmBroker(
             ?: return flowOf(CompletionStreamEvent.Error(StreamErrorReason.StreamEventsUnsupported))
         return flow {
             val cid = correlationId ?: newCorrelationId()
-            tracer.recordLlmCall(model, messages, config.temperature, tools = null, correlationId = cid)
+            recordCall(model, messages, config, tools = emptyList(), correlationId = cid)
             val mark = TimeSource.Monotonic.markNow()
             val content = StringBuilder()
             var terminal: CompletionStreamEvent? = null
@@ -315,7 +358,7 @@ public class LlmBroker(
                 usage = evidence?.usage,
                 providerModel = evidence?.providerModel,
                 finishReason = evidence?.finishReason,
-                metadata = evidence?.metadata,
+                metadata = traceMetadata(evidence?.metadata),
             )
             emit(outcome)
         }
@@ -341,7 +384,7 @@ public class LlmBroker(
         response: LlmGatewayResponse,
         config: CompletionConfig,
     ): List<LlmMessage> {
-        if (!config.preserveReasoning) {
+        if (!config.preserveReasoning && response.nativeItems == null) {
             return outcomes.flatMap { outcome ->
                 listOf(LlmMessage.assistant(toolCalls = listOf(outcome.call)), toolMessage(outcome))
             }
@@ -351,7 +394,8 @@ public class LlmBroker(
                 role = MessageRole.Assistant,
                 content = response.content,
                 toolCalls = response.toolCalls,
-                reasoningContent = response.thinking,
+                reasoningContent = response.thinking.takeIf { config.preserveReasoning },
+                nativeItems = response.nativeItems,
             ),
         ) + outcomes.map { toolMessage(it) }
     }
@@ -402,9 +446,11 @@ private val CompletionStreamEvent.evidence: CompletionEvidence?
         is CompletionStreamEvent.Content -> null
     }
 
+/** A cut-off or refused turn keeps its text only: its native items can hold a call without arguments or a result. */
 private fun LlmGatewayResponse.asHistory(config: CompletionConfig): LlmMessage = LlmMessage(
     role = MessageRole.Assistant,
     content = content,
     toolCalls = toolCalls.takeIf { it.isNotEmpty() },
     reasoningContent = thinking.takeIf { config.preserveReasoning },
+    nativeItems = nativeItems.takeIf { finishReason == null || finishReason == "stop" },
 )

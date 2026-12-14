@@ -8,6 +8,7 @@ public final class com/mojentic/omlx/OmlxGateway : com/mojentic/llm/EmbeddingsGa
 	public fun completeJsonResponse (Ljava/lang/String;Ljava/util/List;Lkotlinx/serialization/json/JsonObject;Lcom/mojentic/llm/CompletionConfig;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun embed (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun embedBatch (Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getCompletionApi ()Ljava/lang/String;
 	public fun getRecoveryCapabilities ()Lcom/mojentic/llm/recovery/RecoveryCapabilities;
 	public final fun loadModel (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun modelContextWindow (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -42,6 +43,15 @@ public final class com/mojentic/openai/ModelType : java/lang/Enum {
 	public static fun values ()[Lcom/mojentic/openai/ModelType;
 }
 
+public final class com/mojentic/openai/OpenAIApi : java/lang/Enum {
+	public static final field ChatCompletions Lcom/mojentic/openai/OpenAIApi;
+	public static final field Responses Lcom/mojentic/openai/OpenAIApi;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getId ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Lcom/mojentic/openai/OpenAIApi;
+	public static fun values ()[Lcom/mojentic/openai/OpenAIApi;
+}
+
 public final class com/mojentic/openai/OpenAIEmbeddingsGateway : com/mojentic/llm/EmbeddingsGateway {
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lio/ktor/client/engine/HttpClientEngine;Lkotlinx/serialization/json/Json;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lio/ktor/client/engine/HttpClientEngine;Lkotlinx/serialization/json/Json;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -52,13 +62,14 @@ public final class com/mojentic/openai/OpenAIEmbeddingsGateway : com/mojentic/ll
 
 public final class com/mojentic/openai/OpenAIGateway : com/mojentic/llm/LlmGateway, com/mojentic/llm/StreamEventsGateway {
 	public static final field Companion Lcom/mojentic/openai/OpenAIGateway$Companion;
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lio/ktor/client/engine/HttpClientEngine;Lkotlinx/serialization/json/Json;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lio/ktor/client/engine/HttpClientEngine;Lkotlinx/serialization/json/Json;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lio/ktor/client/engine/HttpClientEngine;Lkotlinx/serialization/json/Json;Lcom/mojentic/openai/OpenAIApi;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lio/ktor/client/engine/HttpClientEngine;Lkotlinx/serialization/json/Json;Lcom/mojentic/openai/OpenAIApi;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun availableModels (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun close ()V
 	public fun complete (Ljava/lang/String;Ljava/util/List;Ljava/util/List;Lcom/mojentic/llm/CompletionConfig;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun completeJson (Ljava/lang/String;Ljava/util/List;Lkotlinx/serialization/json/JsonObject;Lcom/mojentic/llm/CompletionConfig;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun completeJsonResponse (Ljava/lang/String;Ljava/util/List;Lkotlinx/serialization/json/JsonObject;Lcom/mojentic/llm/CompletionConfig;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getCompletionApi ()Ljava/lang/String;
 	public fun getRecoveryCapabilities ()Lcom/mojentic/llm/recovery/RecoveryCapabilities;
 	public fun modelContextWindow (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun stream (Ljava/lang/String;Ljava/util/List;Ljava/util/List;Lcom/mojentic/llm/CompletionConfig;)Lkotlinx/coroutines/flow/Flow;

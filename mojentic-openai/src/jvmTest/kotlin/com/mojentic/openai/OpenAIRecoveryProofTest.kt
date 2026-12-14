@@ -36,7 +36,7 @@ class OpenAIRecoveryProofTest {
                 ),
             ),
         ).use { server ->
-            val gateway = OpenAIGateway("credential-secret", server.url, engine = server.engine)
+            val gateway = OpenAIGateway("credential-secret", server.url, engine = server.engine, api = OpenAIApi.ChatCompletions)
             try {
                 val failure = assertFailsWith<RecoveryException> {
                     gateway.stream(

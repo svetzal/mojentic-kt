@@ -10,6 +10,7 @@ import com.mojentic.llm.LlmMessage
 import com.mojentic.llm.ModelContextWindow
 import com.mojentic.llm.StreamEventsGateway
 import com.mojentic.llm.recovery.RecoveryCapabilities
+import com.mojentic.llm.requireStructuredJson
 import com.mojentic.llm.tools.LlmTool
 import io.ktor.client.engine.HttpClientEngine
 import kotlinx.coroutines.flow.Flow
@@ -22,7 +23,14 @@ import kotlinx.serialization.json.JsonObject
 public const val DEFAULT_OPENAI_HOST: String = "https://api.openai.com/v1"
 
 /**
- * Ktor-Client backed gateway to the OpenAI chat-completions API.
+ * Ktor-Client backed gateway to the OpenAI API.
+ *
+ * [api] selects the API for completions. The default is [OpenAIApi.Responses]. Set
+ * [OpenAIApi.ChatCompletions] for a server that has only the legacy API. The gateway does not
+ * choose the API from the model name, and it does not send a rejected request to the other API.
+ *
+ * Responses requests are not stored (`store: false`). Reasoning comes back as encrypted items in
+ * `nativeItems`, and the broker sends those items back during a tool loop.
  *
  * [modelContextWindow] reads only exact existing registry entries without HTTP or fallback guesses.
  *
@@ -37,16 +45,24 @@ public const val DEFAULT_OPENAI_HOST: String = "https://api.openai.com/v1"
  *             Override for Azure OpenAI or other compatible endpoints.
  * @param engine Optional Ktor engine override. Tests pass a `MockEngine` here.
  * @param json Json codec used for request / response (de)serialisation.
+ * @param api The API for completions. Model listing and context windows are the same for both.
  */
 public class OpenAIGateway(
     apiKey: String,
     host: String = DEFAULT_OPENAI_HOST,
     engine: HttpClientEngine? = null,
     private val json: Json = DEFAULT_JSON,
+    private val api: OpenAIApi = OpenAIApi.Responses,
 ) : LlmGateway,
     StreamEventsGateway {
     private val transport = OpenAITransport(apiKey, host, engine, json)
-    private val completions = OpenAIChatCompletions(transport, json)
+    private val completions: OpenAICompletions = when (api) {
+        OpenAIApi.Responses -> OpenAIResponses(transport, json)
+        OpenAIApi.ChatCompletions -> OpenAIChatCompletions(transport, json)
+    }
+
+    /** [OpenAIApi.id] of the API in use. The broker records it in trace metadata under `api`. */
+    override val completionApi: String get() = api.id
 
     /** Completion recovery facilities; local cancellation never proves remote termination. */
     override val recoveryCapabilities: RecoveryCapabilities
@@ -71,7 +87,7 @@ public class OpenAIGateway(
         messages: List<LlmMessage>,
         schema: JsonObject,
         config: CompletionConfig,
-    ): JsonObject = completeJsonResponse(model, messages, schema, config).structuredJson as JsonObject
+    ): JsonObject = completeJsonResponse(model, messages, schema, config).requireStructuredJson()
 
     override suspend fun completeJsonResponse(
         model: String,
@@ -90,9 +106,11 @@ public class OpenAIGateway(
     /**
      * Streams one turn as [CompletionStreamEvent]s for [com.mojentic.llm.LlmBroker.generateStreamEvents].
      *
-     * Sends one request with `stream_options.include_usage` set and no tools.
-     * Success needs `finish_reason: "stop"` and the `[DONE]` marker. Cancelling
-     * the collector cancels the request.
+     * Sends one request without tools. With [OpenAIApi.Responses], success needs a
+     * `response.completed` event that has no refusal and no tool call. With
+     * [OpenAIApi.ChatCompletions], the request sets `stream_options.include_usage`, and success
+     * needs `finish_reason: "stop"` and the `[DONE]` marker. Cancelling the collector cancels
+     * the request.
      *
      * Uses `channelFlow` because Ktor runs the streaming response block on
      * another dispatcher on Native targets; a rendezvous buffer keeps reads in

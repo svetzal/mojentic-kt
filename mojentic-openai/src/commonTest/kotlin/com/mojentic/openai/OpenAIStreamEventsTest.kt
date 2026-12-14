@@ -76,6 +76,7 @@ class OpenAIStreamEventsTest {
                 bodies += Json.parseToJsonElement((request.body as TextContent).text).jsonObject
                 respond(body, status, headersOf(HttpHeaders.ContentType, "text/event-stream"))
             },
+            api = OpenAIApi.ChatCompletions,
         )
         return LlmBroker(gateway, tracer)
     }
@@ -219,6 +220,7 @@ class OpenAIStreamEventsTest {
                     addHandler { respond(body, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "text/event-stream")) }
                 },
             ),
+            api = OpenAIApi.ChatCompletions,
         )
         val writer = launch {
             // Writes fail once the gateway cancels the response body, which ends the loop.

@@ -42,6 +42,7 @@ class OpenAIResponseFormatTest {
             bodies += Json.parseToJsonElement(text).jsonObject
             respond(responseBody, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
         },
+        api = OpenAIApi.ChatCompletions,
     ).also { gateway = it }
 
     private suspend fun streamedRequest(format: ResponseFormat?): JsonObject {

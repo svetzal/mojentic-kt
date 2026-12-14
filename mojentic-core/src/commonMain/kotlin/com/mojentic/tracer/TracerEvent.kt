@@ -30,6 +30,9 @@ public sealed interface TracerEvent {
 
 /**
  * Records when an LLM is called with a specific message list and tool set.
+ *
+ * @property messages The conversation, without the native items that a request can also carry.
+ * @property metadata The provider API under `api`, for a gateway that supports more than one.
  */
 public data class LlmCallEvent(
     override val timestamp: Instant = Clock.System.now(),
@@ -38,6 +41,7 @@ public data class LlmCallEvent(
     val messages: List<LlmMessage>,
     val temperature: Double?,
     val tools: List<String>?,
+    val metadata: JsonObject? = null,
 ) : TracerEvent {
     override fun printableSummary(): String = buildString {
         append("[$timestamp] LlmCallEvent (correlationId: $correlationId)")

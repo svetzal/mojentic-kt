@@ -59,6 +59,7 @@ class OpenAIGatewayTest {
                     headersOf(HttpHeaders.ContentType, "application/json"),
                 )
             },
+            api = OpenAIApi.ChatCompletions,
         )
         val call = LlmToolCall(id = "call_1", name = "lookup", arguments = buildJsonObject {})
         val parts = listOf(TextContent("first"), ImageContent("AAAA", "image/png"), TextContent("second"))
@@ -86,6 +87,7 @@ class OpenAIGatewayTest {
             engine = mock(
                 """{"choices":[{"index":0,"message":{"role":"assistant","content":"hi back"}}]}""",
             ),
+            api = OpenAIApi.ChatCompletions,
         )
 
         val response = gateway.complete(
@@ -109,6 +111,7 @@ class OpenAIGatewayTest {
                 }}]}
                 """.trimIndent().replace("\n", ""),
             ),
+            api = OpenAIApi.ChatCompletions,
         )
 
         val response = gateway.complete(
@@ -127,6 +130,7 @@ class OpenAIGatewayTest {
         gateway = OpenAIGateway(
             apiKey = "test",
             engine = mock("""{"data":[{"id":"zeta"},{"id":"alpha"},{"id":"mid"}]}"""),
+            api = OpenAIApi.ChatCompletions,
         )
 
         val models = gateway.availableModels()
@@ -141,6 +145,7 @@ class OpenAIGatewayTest {
             engine = mock(
                 """{"choices":[{"index":0,"message":{"role":"assistant","content":"{\"text\":\"hi\"}"}}]}""",
             ),
+            api = OpenAIApi.ChatCompletions,
         )
 
         val obj = gateway.completeJson(
@@ -163,7 +168,7 @@ class OpenAIGatewayTest {
                 headers = headersOf(HttpHeaders.ContentType, "application/json"),
             )
         }
-        gateway = OpenAIGateway(apiKey = "test", engine = engine)
+        gateway = OpenAIGateway(apiKey = "test", engine = engine, api = OpenAIApi.ChatCompletions)
 
         gateway.complete(
             model = "gpt-4o",
@@ -193,7 +198,7 @@ class OpenAIGatewayTest {
                 headers = headersOf(HttpHeaders.ContentType, "application/json"),
             )
         }
-        gateway = OpenAIGateway(apiKey = "test", engine = engine)
+        gateway = OpenAIGateway(apiKey = "test", engine = engine, api = OpenAIApi.ChatCompletions)
 
         gateway.complete(
             model = "o3-mini",
@@ -218,7 +223,7 @@ class OpenAIGatewayTest {
                 headers = headersOf(HttpHeaders.ContentType, "application/json"),
             )
         }
-        gateway = OpenAIGateway(apiKey = "test", engine = engine)
+        gateway = OpenAIGateway(apiKey = "test", engine = engine, api = OpenAIApi.ChatCompletions)
         val call = LlmToolCall(id = "call_1", name = "lookup", arguments = buildJsonObject { put("q", JsonPrimitive("x")) })
         val tool = object : LlmTool {
             override val descriptor =

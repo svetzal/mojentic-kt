@@ -167,7 +167,12 @@ class RecoveryMetadataHttpTest {
             for (operation in 0..3) {
                 RecoveryScriptedTransport(listOf(reply(401, "invalid_api_key", "req_$FIRST_ID"), provider.success(false))).use { server ->
                     val gateway = if (provider == Provider.OPENAI) {
-                        val value = com.mojentic.openai.OpenAIGateway(FIRST_ID, server.url, engine = server.engine)
+                        val value = com.mojentic.openai.OpenAIGateway(
+                            FIRST_ID,
+                            server.url,
+                            engine = server.engine,
+                            api = com.mojentic.openai.OpenAIApi.ChatCompletions,
+                        )
                         RecoveryTestFixtures.OwnedGateway(value, value::close)
                     } else {
                         val value = OmlxGateway(server.url, apiKey = FIRST_ID, engine = server.engine)

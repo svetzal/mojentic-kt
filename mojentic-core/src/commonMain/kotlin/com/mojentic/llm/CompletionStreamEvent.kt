@@ -16,12 +16,14 @@ import kotlinx.serialization.json.JsonObject
  * `time_to_first_token_ms` and `first_token_kind` (thinking, content or tool_call).
  * The first-token pair is absent when no token arrived. Client clocks start at dispatch,
  * span admitted retries, and restart for each tool continuation.
+ * @property nativeItems The provider's own record of a completed turn. See [LlmGatewayResponse.nativeItems].
  */
 public data class CompletionEvidence(
     val finishReason: String? = null,
     val usage: JsonObject? = null,
     val providerModel: String? = null,
     val metadata: JsonObject? = null,
+    val nativeItems: NativeItems? = null,
 )
 
 /**
@@ -45,7 +47,8 @@ public sealed interface CompletionStreamEvent {
 }
 
 /**
- * Why a [LlmBroker.generateStreamEvents] turn failed.
+ * Why a completion failed. [LlmBroker.generateStreamEvents] reports it in [CompletionStreamEvent.Error],
+ * and the other entry points in [com.mojentic.errors.LlmGatewayException.reason].
  */
 public sealed interface StreamErrorReason {
     /**
@@ -66,10 +69,13 @@ public sealed interface StreamErrorReason {
      */
     public data class ProviderError(val detail: String, val status: Int? = null) : StreamErrorReason
 
-    /** The provider streamed a native tool call. This API supplies no tools and executes none. */
+    /** The provider streamed a native tool call. [LlmBroker.generateStreamEvents] supplies no tools and executes none. */
     public data object UnexpectedToolCalls : StreamErrorReason
 
-    /** A stream frame could not be parsed or had an unexpected shape. */
+    /**
+     * A stream frame could not be parsed or had an unexpected shape. [payload] is the frame. For the OpenAI
+     * Responses API it only names the event, because a frame can contain native items.
+     */
     public data class InvalidStreamEvent(val payload: String) : StreamErrorReason
 
     /** The gateway does not implement [StreamEventsGateway]. No request was sent. */

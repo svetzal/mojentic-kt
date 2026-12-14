@@ -1,6 +1,7 @@
 package com.mojentic.openai
 
 import com.mojentic.errors.LlmGatewayException
+import com.mojentic.llm.StreamErrorReason
 import com.mojentic.llm.recovery.RecoveryHttp
 import com.mojentic.llm.recovery.RecoveryProvider
 import com.mojentic.llm.recovery.recoveryHttpClient
@@ -69,7 +70,10 @@ internal class OpenAITransport(
     suspend fun ensureSuccess(response: HttpResponse) {
         if (response.status == HttpStatusCode.OK) return
         val body = runCatching { response.bodyAsText() }.getOrDefault("")
-        throw LlmGatewayException("OpenAI returned ${response.status}: $body")
+        throw LlmGatewayException(
+            "OpenAI returned ${response.status}: $body",
+            reason = StreamErrorReason.ProviderError(body, response.status.value),
+        )
     }
 
     private fun buildHttpClient(engine: HttpClientEngine?, json: Json): HttpClient {

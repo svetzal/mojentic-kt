@@ -6,12 +6,14 @@ import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.HttpStatement
 import io.ktor.utils.io.ByteReadChannel
 import io.ktor.utils.io.readLine
+import io.ktor.utils.io.readLineStrict
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.io.EOFException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -70,7 +72,7 @@ public class StreamTiming(private val clock: () -> Long) {
         val block = root["content_block"] as? JsonObject
         val sources = listOfNotNull(delta, message, block)
         if (first == null) {
-            val observed = when {
+            val observed = responsesToken(root) ?: when {
                 sources.any { it.nonempty("thinking", "reasoning_content") } -> "thinking"
                 sources.any { it.nonempty("content", "text") } -> "content"
                 sources.any { it.nonempty("partial_json") || it.hasArguments(allowObjects = it === message) } -> "tool_call"
@@ -83,6 +85,13 @@ public class StreamTiming(private val clock: () -> Long) {
             }
         }
     }
+
+    /** An OpenAI Responses event carries its text in a string `delta`. Reasoning events do not count. */
+    private fun responsesToken(root: JsonObject): String? = when (root["type"].text()) {
+        "response.output_text.delta" -> "content"
+        "response.function_call_arguments.delta" -> "tool_call"
+        else -> null
+    }.takeIf { root.nonempty("delta") }
 
     // An Anthropic call without arguments has no argument delta, so the end of its block is its first token.
     // A call with arguments has already started the clock at that point.
@@ -153,6 +162,20 @@ public suspend fun ByteReadChannel.readTimedLine(timing: StreamTiming): String? 
     timing.observe(it)
 }
 
+/**
+ * Like [readTimedLine], but drops text after the last line ending. An event is complete only when its line ends.
+ * @throws kotlinx.io.IOException If the body failed instead of ending.
+ */
+public suspend fun ByteReadChannel.readTimedTerminatedLine(timing: StreamTiming): String? {
+    val line = try {
+        readLineStrict()
+    } catch (_: EOFException) {
+        closedCause?.let { throw it }
+        null
+    }
+    return line?.also { timing.observe(it) }
+}
+
 private fun CompletionConfig.newStreamTiming(): StreamTiming {
     val clock = recovery?.monotonicClock ?: streamTimeSource.markNow().let { origin ->
         { origin.elapsedNow().inWholeMilliseconds }
@@ -160,7 +183,10 @@ private fun CompletionConfig.newStreamTiming(): StreamTiming {
     return StreamTiming(clock)
 }
 
-/** Adds terminal evidence to the legacy streaming API while retaining typed recovery failures. */
+/**
+ * Adds terminal evidence to the legacy streaming API while retaining typed recovery failures.
+ * Evidence that [source] reports in [GatewayStreamEvent.Completed] is kept, with the timing added.
+ */
 public fun timedGatewayStream(
     config: CompletionConfig,
     source: (StreamTiming) -> Flow<GatewayStreamEvent>,
@@ -172,14 +198,20 @@ public fun timedGatewayStream(
         events.catch { cause ->
             when {
                 cause is CancellationException || cause is RecoveryException || !timing.isDispatched() -> throw cause
-                else -> throw LlmGatewayException(cause.message ?: "Stream failed", cause, timing.evidence())
+
+                else -> {
+                    val known = cause as? LlmGatewayException
+                    val evidence = timing.evidence(known?.completionEvidence)
+                    throw LlmGatewayException(cause.message ?: "Stream failed", cause, evidence, known?.reason)
+                }
             }
         }
     } else {
         events
     }
-    guarded.collect { emit(it) }
-    emit(GatewayStreamEvent.Completed(timing.evidence()))
+    var reported: CompletionEvidence? = null
+    guarded.collect { event -> if (event is GatewayStreamEvent.Completed) reported = event.evidence else emit(event) }
+    emit(GatewayStreamEvent.Completed(timing.evidence(reported)))
 }
 
 /** Adds client timing to terminal success and failure without changing content ordering. */

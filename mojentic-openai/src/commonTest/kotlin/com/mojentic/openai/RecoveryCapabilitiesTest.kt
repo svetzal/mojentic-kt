@@ -48,8 +48,32 @@ class RecoveryCapabilitiesTest {
         }
     }
 
-    private fun withCapabilities(assertions: (RecoveryCapabilities) -> Unit) {
-        val adapter = OpenAIGateway("unused")
+    @Test
+    fun responsesHasItsOwnDeclarations() {
+        val expected = listOf(
+            Triple(RecoverySupport.SUPPORTED, "docs/guides/background", "close the connection to cancel a synchronous response"),
+            Triple(RecoverySupport.UNSUPPORTED, "reference/resources/responses/methods/cancel", "only responses created with background"),
+            Triple(RecoverySupport.UNSUPPORTED, "reference/resources/responses/methods/retrieve", "nothing to retrieve"),
+            Triple(RecoverySupport.UNSUPPORTED, "reference/resources/responses/methods/create", "no idempotency key"),
+            Triple(RecoverySupport.UNKNOWN, "reference/resources/responses/methods/create", "does not prove termination"),
+        )
+        withCapabilities(OpenAIApi.Responses) { capabilities ->
+            val facilities = with(capabilities) {
+                listOf(localRequestCancellation, remoteRequestCancellation, requestStatus, idempotency, exactAttemptTermination)
+            }
+            for ((facility, declaration) in facilities.zip(expected)) {
+                val (status, page, evidence) = declaration
+                assertEquals(status, facility.status)
+                assertEquals("OpenAI Responses POST /v1/responses", facility.endpointScope)
+                assertEquals("2026-12-14", facility.inspectedOn)
+                assertEquals(listOf("https://developers.openai.com/api/$page"), facility.documentation)
+                assertTrue(facility.rationale.contains(evidence), facility.rationale)
+            }
+        }
+    }
+
+    private fun withCapabilities(api: OpenAIApi = OpenAIApi.ChatCompletions, assertions: (RecoveryCapabilities) -> Unit) {
+        val adapter = OpenAIGateway("unused", api = api)
         try {
             val gateway: LlmGateway = adapter
             assertions(gateway.recoveryCapabilities)

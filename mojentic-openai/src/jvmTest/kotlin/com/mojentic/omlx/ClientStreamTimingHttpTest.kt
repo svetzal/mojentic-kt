@@ -18,6 +18,7 @@ import com.mojentic.llm.recovery.RecoveryStage
 import com.mojentic.llm.tools.LlmTool
 import com.mojentic.llm.tools.ToolDescriptor
 import com.mojentic.ollama.OllamaGateway
+import com.mojentic.openai.OpenAIApi
 import com.mojentic.openai.OpenAIGateway
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
@@ -53,7 +54,7 @@ class ClientStreamTimingHttpTest {
         ;
 
         fun gateway(host: String, engine: io.ktor.client.engine.HttpClientEngine): LlmGateway = when (this) {
-            OPENAI -> OpenAIGateway("test", host = "$host/v1", engine = engine)
+            OPENAI -> OpenAIGateway("test", host = "$host/v1", engine = engine, api = OpenAIApi.ChatCompletions)
             OMLX -> OmlxGateway(host = host, apiKey = "test", engine = engine)
             OLLAMA -> OllamaGateway(host = host, engine = engine)
             ANTHROPIC -> AnthropicGateway("test", host = host, engine = engine)

@@ -4,8 +4,8 @@ import com.mojentic.llm.recovery.RecoveryCapabilities
 import com.mojentic.llm.recovery.RecoveryCapability
 import com.mojentic.llm.recovery.RecoverySupport
 
-/** Inspected completion-only declarations; never used to authorize retries. */
-internal val openAIRecoveryCapabilities: RecoveryCapabilities =
+/** Inspected Chat Completions declarations; never used to authorize retries. */
+internal val openAIChatCompletionsRecoveryCapabilities: RecoveryCapabilities =
     RecoveryCapabilities(
         localRequestCancellation =
         capability(
@@ -36,6 +36,52 @@ internal val openAIRecoveryCapabilities: RecoveryCapabilities =
             "No evidence source confirms termination of this exact attempt; HTTP closure and model-level " +
                 "aggregate activity are insufficient.",
         ),
+    )
+
+/** Inspected Responses declarations, for the synchronous, unstored requests that the gateway sends. */
+internal val openAIResponsesRecoveryCapabilities: RecoveryCapabilities =
+    RecoveryCapabilities(
+        localRequestCancellation =
+        responsesCapability(
+            RecoverySupport.SUPPORTED,
+            "docs/guides/background",
+            "The background guide says to close the connection to cancel a synchronous response, which is the " +
+                "only kind the gateway creates. It does not say when inference stops.",
+        ),
+        remoteRequestCancellation =
+        responsesCapability(
+            RecoverySupport.UNSUPPORTED,
+            "reference/resources/responses/methods/cancel",
+            "The cancel operation accepts only responses created with background set to true. The gateway never sets it.",
+        ),
+        requestStatus =
+        responsesCapability(
+            RecoverySupport.UNSUPPORTED,
+            "reference/resources/responses/methods/retrieve",
+            "Retrieval needs the ID of a stored or background response. The gateway sends store: false without " +
+                "background, so a request with an unknown outcome has nothing to retrieve.",
+        ),
+        idempotency =
+        responsesCapability(
+            RecoverySupport.UNSUPPORTED,
+            "reference/resources/responses/methods/create",
+            "The create reference describes no idempotency key or other facility for replaying this POST.",
+        ),
+        exactAttemptTermination =
+        responsesCapability(
+            RecoverySupport.UNKNOWN,
+            "reference/resources/responses/methods/create",
+            "The documentation does not prove termination of one exact wire attempt. Closing the connection is not that evidence.",
+        ),
+    )
+
+private fun responsesCapability(status: RecoverySupport, page: String, rationale: String): RecoveryCapability =
+    RecoveryCapability(
+        status = status,
+        endpointScope = "OpenAI Responses POST /v1/responses",
+        inspectedOn = "2026-12-14",
+        documentation = listOf("https://developers.openai.com/api/$page"),
+        rationale = rationale,
     )
 
 private fun capability(

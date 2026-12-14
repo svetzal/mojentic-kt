@@ -6,6 +6,7 @@ import com.mojentic.llm.recovery.RecoveryEvent
 import com.mojentic.llm.recovery.RecoveryPolicy
 import com.mojentic.llm.recovery.RecoveryStage
 import com.mojentic.llm.recovery.RecoveryWire
+import com.mojentic.openai.OpenAIApi
 import com.mojentic.openai.OpenAIGateway
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -32,7 +33,7 @@ class DeterministicRecoveryProofTest {
             ),
             StandardTestDispatcher(testScheduler),
         )
-        val gateway = OpenAIGateway("credential-secret", engine = transport.engine)
+        val gateway = OpenAIGateway("credential-secret", engine = transport.engine, api = OpenAIApi.ChatCompletions)
         try {
             val result = gateway.complete(
                 "gpt-4o",

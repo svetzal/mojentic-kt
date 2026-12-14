@@ -50,7 +50,7 @@ class ClientStreamTimingTest {
                 }
             },
         )
-        val gateway = OpenAIGateway("test", engine = engine)
+        val gateway = OpenAIGateway("test", engine = engine, api = OpenAIApi.ChatCompletions)
         try {
             val stream = gateway.streamEvents(
                 "test",
@@ -92,7 +92,7 @@ class ClientStreamTimingTest {
                     }
                 },
             )
-            val gateway = OpenAIGateway("test", engine = engine)
+            val gateway = OpenAIGateway("test", engine = engine, api = OpenAIApi.ChatCompletions)
             val writer = launch {
                 dispatched.await()
                 delay(5)
@@ -147,7 +147,7 @@ class ClientStreamTimingTest {
                     }
                 },
             )
-            val gateway = OpenAIGateway("test", engine = engine)
+            val gateway = OpenAIGateway("test", engine = engine, api = OpenAIApi.ChatCompletions)
             val writer = launch {
                 dispatched.await()
                 delay(15)

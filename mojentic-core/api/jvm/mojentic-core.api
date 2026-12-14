@@ -237,9 +237,10 @@ public final class com/mojentic/errors/InvalidRecoveryPolicyException : com/moje
 }
 
 public final class com/mojentic/errors/LlmGatewayException : com/mojentic/errors/MojenticException {
-	public fun <init> (Ljava/lang/String;Ljava/lang/Throwable;Lcom/mojentic/llm/CompletionEvidence;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;Lcom/mojentic/llm/CompletionEvidence;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/Throwable;Lcom/mojentic/llm/CompletionEvidence;Lcom/mojentic/llm/StreamErrorReason;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;Lcom/mojentic/llm/CompletionEvidence;Lcom/mojentic/llm/StreamErrorReason;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getCompletionEvidence ()Lcom/mojentic/llm/CompletionEvidence;
+	public final fun getReason ()Lcom/mojentic/llm/StreamErrorReason;
 }
 
 public final class com/mojentic/errors/MaxToolIterationsExceededException : com/mojentic/errors/MojenticException {
@@ -329,17 +330,19 @@ public final class com/mojentic/llm/CompletionConfig$Companion {
 
 public final class com/mojentic/llm/CompletionEvidence {
 	public fun <init> ()V
-	public fun <init> (Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;)V
-	public synthetic fun <init> (Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Lcom/mojentic/llm/NativeItems;)V
+	public synthetic fun <init> (Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Lcom/mojentic/llm/NativeItems;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()Lkotlinx/serialization/json/JsonObject;
 	public final fun component3 ()Ljava/lang/String;
 	public final fun component4 ()Lkotlinx/serialization/json/JsonObject;
-	public final fun copy (Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;)Lcom/mojentic/llm/CompletionEvidence;
-	public static synthetic fun copy$default (Lcom/mojentic/llm/CompletionEvidence;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;ILjava/lang/Object;)Lcom/mojentic/llm/CompletionEvidence;
+	public final fun component5 ()Lcom/mojentic/llm/NativeItems;
+	public final fun copy (Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Lcom/mojentic/llm/NativeItems;)Lcom/mojentic/llm/CompletionEvidence;
+	public static synthetic fun copy$default (Lcom/mojentic/llm/CompletionEvidence;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Lcom/mojentic/llm/NativeItems;ILjava/lang/Object;)Lcom/mojentic/llm/CompletionEvidence;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getFinishReason ()Ljava/lang/String;
 	public final fun getMetadata ()Lkotlinx/serialization/json/JsonObject;
+	public final fun getNativeItems ()Lcom/mojentic/llm/NativeItems;
 	public final fun getProviderModel ()Ljava/lang/String;
 	public final fun getUsage ()Lkotlinx/serialization/json/JsonObject;
 	public fun hashCode ()I
@@ -505,6 +508,7 @@ public abstract interface class com/mojentic/llm/LlmGateway {
 	public static synthetic fun completeJson$default (Lcom/mojentic/llm/LlmGateway;Ljava/lang/String;Ljava/util/List;Lkotlinx/serialization/json/JsonObject;Lcom/mojentic/llm/CompletionConfig;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public fun completeJsonResponse (Ljava/lang/String;Ljava/util/List;Lkotlinx/serialization/json/JsonObject;Lcom/mojentic/llm/CompletionConfig;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun completeJsonResponse$default (Lcom/mojentic/llm/LlmGateway;Ljava/lang/String;Ljava/util/List;Lkotlinx/serialization/json/JsonObject;Lcom/mojentic/llm/CompletionConfig;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public fun getCompletionApi ()Ljava/lang/String;
 	public fun getRecoveryCapabilities ()Lcom/mojentic/llm/recovery/RecoveryCapabilities;
 	public fun modelContextWindow (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun stream (Ljava/lang/String;Ljava/util/List;Ljava/util/List;Lcom/mojentic/llm/CompletionConfig;)Lkotlinx/coroutines/flow/Flow;
@@ -516,6 +520,7 @@ public final class com/mojentic/llm/LlmGateway$DefaultImpls {
 	public static synthetic fun completeJson$default (Lcom/mojentic/llm/LlmGateway;Ljava/lang/String;Ljava/util/List;Lkotlinx/serialization/json/JsonObject;Lcom/mojentic/llm/CompletionConfig;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static fun completeJsonResponse (Lcom/mojentic/llm/LlmGateway;Ljava/lang/String;Ljava/util/List;Lkotlinx/serialization/json/JsonObject;Lcom/mojentic/llm/CompletionConfig;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun completeJsonResponse$default (Lcom/mojentic/llm/LlmGateway;Ljava/lang/String;Ljava/util/List;Lkotlinx/serialization/json/JsonObject;Lcom/mojentic/llm/CompletionConfig;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static fun getCompletionApi (Lcom/mojentic/llm/LlmGateway;)Ljava/lang/String;
 	public static fun getRecoveryCapabilities (Lcom/mojentic/llm/LlmGateway;)Lcom/mojentic/llm/recovery/RecoveryCapabilities;
 	public static fun modelContextWindow (Lcom/mojentic/llm/LlmGateway;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun stream$default (Lcom/mojentic/llm/LlmGateway;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Lcom/mojentic/llm/CompletionConfig;ILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
@@ -523,8 +528,8 @@ public final class com/mojentic/llm/LlmGateway$DefaultImpls {
 
 public final class com/mojentic/llm/LlmGatewayResponse {
 	public fun <init> ()V
-	public fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Lkotlinx/serialization/json/JsonElement;Lkotlinx/serialization/json/JsonObject;Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Lkotlinx/serialization/json/JsonElement;Lkotlinx/serialization/json/JsonObject;Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Lkotlinx/serialization/json/JsonElement;Lkotlinx/serialization/json/JsonObject;Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Lcom/mojentic/llm/NativeItems;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Lkotlinx/serialization/json/JsonElement;Lkotlinx/serialization/json/JsonObject;Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Lcom/mojentic/llm/NativeItems;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()Ljava/util/List;
 	public final fun component3 ()Ljava/lang/String;
@@ -533,12 +538,14 @@ public final class com/mojentic/llm/LlmGatewayResponse {
 	public final fun component6 ()Ljava/lang/String;
 	public final fun component7 ()Ljava/lang/String;
 	public final fun component8 ()Lkotlinx/serialization/json/JsonObject;
-	public final fun copy (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Lkotlinx/serialization/json/JsonElement;Lkotlinx/serialization/json/JsonObject;Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;)Lcom/mojentic/llm/LlmGatewayResponse;
-	public static synthetic fun copy$default (Lcom/mojentic/llm/LlmGatewayResponse;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Lkotlinx/serialization/json/JsonElement;Lkotlinx/serialization/json/JsonObject;Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;ILjava/lang/Object;)Lcom/mojentic/llm/LlmGatewayResponse;
+	public final fun component9 ()Lcom/mojentic/llm/NativeItems;
+	public final fun copy (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Lkotlinx/serialization/json/JsonElement;Lkotlinx/serialization/json/JsonObject;Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Lcom/mojentic/llm/NativeItems;)Lcom/mojentic/llm/LlmGatewayResponse;
+	public static synthetic fun copy$default (Lcom/mojentic/llm/LlmGatewayResponse;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Lkotlinx/serialization/json/JsonElement;Lkotlinx/serialization/json/JsonObject;Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Lcom/mojentic/llm/NativeItems;ILjava/lang/Object;)Lcom/mojentic/llm/LlmGatewayResponse;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getContent ()Ljava/lang/String;
 	public final fun getFinishReason ()Ljava/lang/String;
 	public final fun getMetadata ()Lkotlinx/serialization/json/JsonObject;
+	public final fun getNativeItems ()Lcom/mojentic/llm/NativeItems;
 	public final fun getProviderModel ()Ljava/lang/String;
 	public final fun getStructuredJson ()Lkotlinx/serialization/json/JsonElement;
 	public final fun getThinking ()Ljava/lang/String;
@@ -551,18 +558,20 @@ public final class com/mojentic/llm/LlmGatewayResponse {
 public final class com/mojentic/llm/LlmMessage {
 	public static final field Companion Lcom/mojentic/llm/LlmMessage$Companion;
 	public fun <init> ()V
-	public fun <init> (Lcom/mojentic/llm/MessageRole;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;)V
-	public synthetic fun <init> (Lcom/mojentic/llm/MessageRole;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lcom/mojentic/llm/MessageRole;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Lcom/mojentic/llm/NativeItems;)V
+	public synthetic fun <init> (Lcom/mojentic/llm/MessageRole;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Lcom/mojentic/llm/NativeItems;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lcom/mojentic/llm/MessageRole;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Ljava/util/List;
 	public final fun component4 ()Ljava/util/List;
 	public final fun component5 ()Ljava/lang/String;
-	public final fun copy (Lcom/mojentic/llm/MessageRole;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;)Lcom/mojentic/llm/LlmMessage;
-	public static synthetic fun copy$default (Lcom/mojentic/llm/LlmMessage;Lcom/mojentic/llm/MessageRole;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;ILjava/lang/Object;)Lcom/mojentic/llm/LlmMessage;
+	public final fun component6 ()Lcom/mojentic/llm/NativeItems;
+	public final fun copy (Lcom/mojentic/llm/MessageRole;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Lcom/mojentic/llm/NativeItems;)Lcom/mojentic/llm/LlmMessage;
+	public static synthetic fun copy$default (Lcom/mojentic/llm/LlmMessage;Lcom/mojentic/llm/MessageRole;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Lcom/mojentic/llm/NativeItems;ILjava/lang/Object;)Lcom/mojentic/llm/LlmMessage;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getContent ()Ljava/lang/String;
 	public final fun getContentParts ()Ljava/util/List;
+	public final fun getNativeItems ()Lcom/mojentic/llm/NativeItems;
 	public final fun getReasoningContent ()Ljava/lang/String;
 	public final fun getRole ()Lcom/mojentic/llm/MessageRole;
 	public final fun getToolCalls ()Ljava/util/List;
@@ -649,6 +658,7 @@ public final class com/mojentic/llm/MessageRole$Companion {
 
 public final class com/mojentic/llm/MessagesKt {
 	public static final fun messageText (Lcom/mojentic/llm/LlmMessage;)Ljava/lang/String;
+	public static final fun requireStructuredJson (Lcom/mojentic/llm/LlmGatewayResponse;)Lkotlinx/serialization/json/JsonObject;
 }
 
 public final class com/mojentic/llm/ModelContextWindow {
@@ -665,6 +675,37 @@ public final class com/mojentic/llm/ModelContextWindow {
 	public final fun getModelNumCtx ()Ljava/lang/Integer;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/mojentic/llm/NativeItems {
+	public static final field Companion Lcom/mojentic/llm/NativeItems$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonArray;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Lkotlinx/serialization/json/JsonArray;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonArray;)Lcom/mojentic/llm/NativeItems;
+	public static synthetic fun copy$default (Lcom/mojentic/llm/NativeItems;Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonArray;ILjava/lang/Object;)Lcom/mojentic/llm/NativeItems;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getApi ()Ljava/lang/String;
+	public final fun getItems ()Lkotlinx/serialization/json/JsonArray;
+	public final fun getModel ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class com/mojentic/llm/NativeItems$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lcom/mojentic/llm/NativeItems$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lcom/mojentic/llm/NativeItems;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lcom/mojentic/llm/NativeItems;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/mojentic/llm/NativeItems$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
 public final class com/mojentic/llm/ReasoningEffort : java/lang/Enum {
@@ -887,6 +928,7 @@ public final class com/mojentic/llm/StreamTiming {
 public final class com/mojentic/llm/StreamTimingKt {
 	public static final fun executeTimed (Lio/ktor/client/statement/HttpStatement;Lcom/mojentic/llm/StreamTiming;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static final fun readTimedLine (Lio/ktor/utils/io/ByteReadChannel;Lcom/mojentic/llm/StreamTiming;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static final fun readTimedTerminatedLine (Lio/ktor/utils/io/ByteReadChannel;Lcom/mojentic/llm/StreamTiming;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static final fun timedCompletionStream (Lcom/mojentic/llm/CompletionConfig;Lkotlin/jvm/functions/Function1;)Lkotlinx/coroutines/flow/Flow;
 	public static final fun timedGatewayStream (Lcom/mojentic/llm/CompletionConfig;Lkotlin/jvm/functions/Function1;)Lkotlinx/coroutines/flow/Flow;
 }
@@ -1529,6 +1571,7 @@ public final class com/mojentic/llm/recovery/RecoveryStream {
 	public final fun progress (I)V
 	public static synthetic fun progress$default (Lcom/mojentic/llm/recovery/RecoveryStream;IILjava/lang/Object;)V
 	public final fun readLine (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun readTerminatedLine (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class com/mojentic/llm/recovery/RecoveryStreamClosedException : java/io/IOException {
@@ -2603,19 +2646,21 @@ public final class com/mojentic/tracer/EventStore {
 }
 
 public final class com/mojentic/tracer/LlmCallEvent : com/mojentic/tracer/TracerEvent {
-	public fun <init> (Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/Double;Ljava/util/List;)V
-	public synthetic fun <init> (Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/Double;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/Double;Ljava/util/List;Lkotlinx/serialization/json/JsonObject;)V
+	public synthetic fun <init> (Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/Double;Ljava/util/List;Lkotlinx/serialization/json/JsonObject;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lkotlin/time/Instant;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Ljava/lang/String;
 	public final fun component4 ()Ljava/util/List;
 	public final fun component5 ()Ljava/lang/Double;
 	public final fun component6 ()Ljava/util/List;
-	public final fun copy (Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/Double;Ljava/util/List;)Lcom/mojentic/tracer/LlmCallEvent;
-	public static synthetic fun copy$default (Lcom/mojentic/tracer/LlmCallEvent;Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/Double;Ljava/util/List;ILjava/lang/Object;)Lcom/mojentic/tracer/LlmCallEvent;
+	public final fun component7 ()Lkotlinx/serialization/json/JsonObject;
+	public final fun copy (Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/Double;Ljava/util/List;Lkotlinx/serialization/json/JsonObject;)Lcom/mojentic/tracer/LlmCallEvent;
+	public static synthetic fun copy$default (Lcom/mojentic/tracer/LlmCallEvent;Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/Double;Ljava/util/List;Lkotlinx/serialization/json/JsonObject;ILjava/lang/Object;)Lcom/mojentic/tracer/LlmCallEvent;
 	public fun equals (Ljava/lang/Object;)Z
 	public fun getCorrelationId ()Ljava/lang/String;
 	public final fun getMessages ()Ljava/util/List;
+	public final fun getMetadata ()Lkotlinx/serialization/json/JsonObject;
 	public final fun getModel ()Ljava/lang/String;
 	public final fun getTemperature ()Ljava/lang/Double;
 	public fun getTimestamp ()Lkotlin/time/Instant;
@@ -2661,7 +2706,7 @@ public final class com/mojentic/tracer/LlmResponseEvent : com/mojentic/tracer/Tr
 public final class com/mojentic/tracer/NullTracer : com/mojentic/tracer/Tracer {
 	public static final field INSTANCE Lcom/mojentic/tracer/NullTracer;
 	public fun recordAgentInteraction (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun recordLlmCall (Ljava/lang/String;Ljava/util/List;Ljava/lang/Double;Ljava/util/List;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun recordLlmCall (Ljava/lang/String;Ljava/util/List;Ljava/lang/Double;Ljava/util/List;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun recordLlmResponse-jW1FoMc (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;JLjava/lang/String;Lkotlinx/serialization/json/JsonObject;Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun recordToolBatch-Zb7fWow (Ljava/lang/String;Ljava/util/List;IIJLjava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun recordToolCall-mGOUYlo (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JZLjava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -2724,7 +2769,8 @@ public final class com/mojentic/tracer/ToolCallEvent : com/mojentic/tracer/Trace
 
 public abstract interface class com/mojentic/tracer/Tracer {
 	public fun recordAgentInteraction (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun recordLlmCall (Ljava/lang/String;Ljava/util/List;Ljava/lang/Double;Ljava/util/List;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun recordLlmCall (Ljava/lang/String;Ljava/util/List;Ljava/lang/Double;Ljava/util/List;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun recordLlmCall$default (Lcom/mojentic/tracer/Tracer;Ljava/lang/String;Ljava/util/List;Ljava/lang/Double;Ljava/util/List;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public fun recordLlmResponse-jW1FoMc (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;JLjava/lang/String;Lkotlinx/serialization/json/JsonObject;Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun recordLlmResponse-jW1FoMc$default (Lcom/mojentic/tracer/Tracer;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;JLjava/lang/String;Lkotlinx/serialization/json/JsonObject;Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public fun recordToolBatch-Zb7fWow (Ljava/lang/String;Ljava/util/List;IIJLjava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -2735,7 +2781,8 @@ public abstract interface class com/mojentic/tracer/Tracer {
 
 public final class com/mojentic/tracer/Tracer$DefaultImpls {
 	public static fun recordAgentInteraction (Lcom/mojentic/tracer/Tracer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static fun recordLlmCall (Lcom/mojentic/tracer/Tracer;Ljava/lang/String;Ljava/util/List;Ljava/lang/Double;Ljava/util/List;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun recordLlmCall (Lcom/mojentic/tracer/Tracer;Ljava/lang/String;Ljava/util/List;Ljava/lang/Double;Ljava/util/List;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun recordLlmCall$default (Lcom/mojentic/tracer/Tracer;Ljava/lang/String;Ljava/util/List;Ljava/lang/Double;Ljava/util/List;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static fun recordLlmResponse-jW1FoMc (Lcom/mojentic/tracer/Tracer;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;JLjava/lang/String;Lkotlinx/serialization/json/JsonObject;Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun recordLlmResponse-jW1FoMc$default (Lcom/mojentic/tracer/Tracer;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;JLjava/lang/String;Lkotlinx/serialization/json/JsonObject;Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static fun recordToolBatch-Zb7fWow (Lcom/mojentic/tracer/Tracer;Ljava/lang/String;Ljava/util/List;IIJLjava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -2760,7 +2807,7 @@ public final class com/mojentic/tracer/TracerSystem : com/mojentic/tracer/Tracer
 	public final fun getEnabled ()Z
 	public final fun getEventStore ()Lcom/mojentic/tracer/EventStore;
 	public fun recordAgentInteraction (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun recordLlmCall (Ljava/lang/String;Ljava/util/List;Ljava/lang/Double;Ljava/util/List;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun recordLlmCall (Ljava/lang/String;Ljava/util/List;Ljava/lang/Double;Ljava/util/List;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun recordLlmResponse-jW1FoMc (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;JLjava/lang/String;Lkotlinx/serialization/json/JsonObject;Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun recordToolBatch-Zb7fWow (Ljava/lang/String;Ljava/util/List;IIJLjava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun recordToolCall-mGOUYlo (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JZLjava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
