@@ -10,6 +10,10 @@ patch versions move independently.
 
 ## [Unreleased]
 
+### Changed
+
+- Ktor 3.6.2 -> 3.6.3 (patch), in the library and the distribution-verification build.
+
 ## [4.0.0] - 2026-12-14
 
 ### Breaking changes and migration
