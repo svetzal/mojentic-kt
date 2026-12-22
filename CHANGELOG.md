@@ -13,6 +13,8 @@ patch versions move independently.
 ### Changed
 
 - Ktor 3.6.2 -> 3.6.3 (patch), in the library and the distribution-verification build.
+- kotlinx-datetime 0.8.0 -> 0.9.1. `mojentic-core` exposes it as an `api` dependency, so
+  consumers now receive 0.9.1 transitively.
 
 ## [4.0.0] - 2026-12-14
 
