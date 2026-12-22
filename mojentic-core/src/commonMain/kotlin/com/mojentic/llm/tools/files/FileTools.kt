@@ -2,6 +2,7 @@ package com.mojentic.llm.tools.files
 
 import com.mojentic.llm.tools.LlmTool
 import com.mojentic.llm.tools.ToolDescriptor
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -67,11 +68,11 @@ public class ListFilesTool(private val fs: FilesystemGateway) : LlmTool {
     override suspend fun execute(arguments: JsonObject): String {
         val path = requireString(arguments, "path", name)
         val extension = optionalString(arguments, "extension")
-        return runCatching {
+        return reportingErrors("listing files in '$path'") {
             val entries = fs.ls(path)
             val filtered = extension?.let { ext -> entries.filter { it.endsWith(ext) } } ?: entries
             stringsArray(filtered)
-        }.getOrElse { errorPayload(it, "listing files in '$path'") }
+        }
     }
 }
 
@@ -93,10 +94,10 @@ public class ReadFileTool(private val fs: FilesystemGateway) : LlmTool {
 
     override suspend fun execute(arguments: JsonObject): String {
         val path = requireString(arguments, "path", name)
-        return runCatching {
+        return reportingErrors("reading file '$path'") {
             val (dir, file) = splitPath(path)
             fs.read(dir, file)
-        }.getOrElse { errorPayload(it, "reading file '$path'") }
+        }
     }
 }
 
@@ -118,11 +119,11 @@ public class WriteFileTool(private val fs: FilesystemGateway) : LlmTool {
     override suspend fun execute(arguments: JsonObject): String {
         val path = requireString(arguments, "path", name)
         val content = requireString(arguments, "content", name)
-        return runCatching {
+        return reportingErrors("writing to file '$path'") {
             val (dir, file) = splitPath(path)
             fs.write(dir, file, content)
             "Successfully wrote to $path"
-        }.getOrElse { errorPayload(it, "writing to file '$path'") }
+        }
     }
 }
 
@@ -144,8 +145,7 @@ public class ListAllFilesTool(private val fs: FilesystemGateway) : LlmTool {
 
     override suspend fun execute(arguments: JsonObject): String {
         val path = requireString(arguments, "path", name)
-        return runCatching { stringsArray(fs.listAllFiles(path)) }
-            .getOrElse { errorPayload(it, "listing files recursively in '$path'") }
+        return reportingErrors("listing files recursively in '$path'") { stringsArray(fs.listAllFiles(path)) }
     }
 }
 
@@ -170,8 +170,7 @@ public class FindFilesByGlobTool(private val fs: FilesystemGateway) : LlmTool {
     override suspend fun execute(arguments: JsonObject): String {
         val path = requireString(arguments, "path", name)
         val pattern = requireString(arguments, "pattern", name)
-        return runCatching { stringsArray(fs.findFilesByGlob(path, pattern)) }
-            .getOrElse { errorPayload(it, "finding files with pattern '$pattern' in '$path'") }
+        return reportingErrors("finding files with pattern '$pattern' in '$path'") { stringsArray(fs.findFilesByGlob(path, pattern)) }
     }
 }
 
@@ -193,8 +192,9 @@ public class FindFilesContainingTool(private val fs: FilesystemGateway) : LlmToo
     override suspend fun execute(arguments: JsonObject): String {
         val path = requireString(arguments, "path", name)
         val pattern = requireString(arguments, "pattern", name)
-        return runCatching { stringsArray(fs.findFilesContaining(path, pattern)) }
-            .getOrElse { errorPayload(it, "finding files containing pattern '$pattern' in '$path'") }
+        return reportingErrors("finding files containing pattern '$pattern' in '$path'") {
+            stringsArray(fs.findFilesContaining(path, pattern))
+        }
     }
 }
 
@@ -216,7 +216,7 @@ public class FindLinesMatchingTool(private val fs: FilesystemGateway) : LlmTool 
     override suspend fun execute(arguments: JsonObject): String {
         val path = requireString(arguments, "path", name)
         val pattern = requireString(arguments, "pattern", name)
-        return runCatching {
+        return reportingErrors("finding lines matching pattern '$pattern' in file '$path'") {
             val (dir, file) = splitPath(path)
             val matches = fs.findLinesMatching(dir, file, pattern)
             buildJsonArray {
@@ -229,7 +229,7 @@ public class FindLinesMatchingTool(private val fs: FilesystemGateway) : LlmTool 
                     )
                 }
             }.toString()
-        }.getOrElse { errorPayload(it, "finding lines matching pattern '$pattern' in file '$path'") }
+        }
     }
 }
 
@@ -250,16 +250,21 @@ public class CreateDirectoryTool(private val fs: FilesystemGateway) : LlmTool {
 
     override suspend fun execute(arguments: JsonObject): String {
         val path = requireString(arguments, "path", name)
-        return runCatching {
+        return reportingErrors("creating directory '$path'") {
             fs.createDirectory(path)
             "Successfully created directory '$path'"
-        }.getOrElse { errorPayload(it, "creating directory '$path'") }
+        }
     }
 }
 
-private fun errorPayload(t: Throwable, context: String): String {
-    val msg = t.message ?: t::class.simpleName ?: "unknown error"
-    return "Error $context: $msg"
+/** Runs [block] and turns a failure into a text that the model can read. Cancellation is not a failure. */
+private inline fun reportingErrors(context: String, block: () -> String): String = try {
+    block()
+} catch (cancelled: CancellationException) {
+    throw cancelled
+} catch (failure: Throwable) {
+    val message = failure.message ?: failure::class.simpleName ?: "unknown error"
+    "Error $context: $message"
 }
 
 /**

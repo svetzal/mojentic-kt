@@ -1,5 +1,6 @@
 package com.mojentic.llm.tools.files
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -11,6 +12,7 @@ import okio.fakefilesystem.FakeFileSystem
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class FileToolsTest {
@@ -137,5 +139,20 @@ class FileToolsTest {
             buildJsonObject { put("path", JsonPrimitive("../secret.txt")) },
         )
         assertTrue(result.startsWith("Error reading file"))
+    }
+
+    @Test
+    fun toolsPassCancellationOn() = runTest {
+        val cancelled = object : FilesystemGateway by gateway {
+            override suspend fun ls(path: String): List<String> = throw CancellationException("stop")
+            override suspend fun findFilesContaining(path: String, pattern: String): List<String> =
+                throw CancellationException("stop")
+        }
+        val arguments = buildJsonObject {
+            put("path", JsonPrimitive(""))
+            put("pattern", JsonPrimitive("a"))
+        }
+        assertFailsWith<CancellationException> { ListFilesTool(cancelled).execute(arguments) }
+        assertFailsWith<CancellationException> { FindFilesContainingTool(cancelled).execute(arguments) }
     }
 }

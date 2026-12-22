@@ -15,6 +15,21 @@ patch versions move independently.
 - Ktor 3.6.2 -> 3.6.3 (patch), in the library and the distribution-verification build.
 - kotlinx-datetime 0.8.0 -> 0.9.1. `mojentic-core` exposes it as an `api` dependency, so
   consumers now receive 0.9.1 transitively.
+- `listAllFiles`, `findFilesByGlob` and `findFilesContaining` include files behind links that
+  stay in the sandbox. Before, they left out every linked file and directory.
+
+### Fixed
+
+- The file tools pass coroutine cancellation on. Before, they returned it as an error text.
+- `OkioFilesystemGateway` accepts `.` and `/` as its base path. Before, it refused every path.
+
+### Security
+
+- `OkioFilesystemGateway` and the file tools refuse a path whose links lead outside the sandbox,
+  also for new files and directories. Links that stay inside work.
+- The recursive searches skip links that lead outside, lead nowhere or form a cycle, and visit
+  each directory once. This now also holds on Android before API 26, where okio does not
+  report links.
 
 ## [4.0.0] - 2026-12-14
 

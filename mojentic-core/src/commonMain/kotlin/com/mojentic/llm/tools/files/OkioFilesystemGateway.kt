@@ -1,16 +1,29 @@
 package com.mojentic.llm.tools.files
 
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import okio.FileSystem
 import okio.IOException
 import okio.Path
-import okio.Path.Companion.toPath
 
 /**
  * [FilesystemGateway] implementation backed by [okio.FileSystem].
  *
  * Defaults to `FileSystem.SYSTEM`; tests can swap in `FakeFileSystem`.
  *
- * @property fileSystem the underlying okio file system.
+ * Every path is checked twice: as written, and after its links are followed. A path that
+ * leaves the base path in either form raises [SandboxEscapeException]. Links that stay
+ * inside work. The recursive methods skip links that lead outside, lead nowhere or form a
+ * cycle, and visit each directory once. [ls] shows the name of every entry, also of a link
+ * that leads outside.
+ *
+ * Limits: the check and the use of a path are separate steps. Another process that can
+ * change the sandbox can put a link in the path between them. A hard link to an outside
+ * file looks like any other file. Where untrusted processes share the directory, use the
+ * isolation of the operating system too.
+ *
+ * @property fileSystem the underlying okio file system. Its `canonicalize` must follow
+ *   the links that the file system supports, as okio specifies.
  * @property basePath the sandbox root. Every operation is constrained to this
  *   subtree; attempts to escape (e.g. `../foo`) raise [SandboxEscapeException].
  */
@@ -19,51 +32,29 @@ public class OkioFilesystemGateway(
     basePath: String,
 ) : FilesystemGateway {
 
-    private val root: Path = basePath.toPath().normalized()
-    private val rootString: String = root.toString()
+    private val sandbox = Sandbox(fileSystem, basePath)
 
-    override suspend fun ls(path: String): List<String> {
-        val resolved = resolve(path)
-        return fileSystem.list(resolved).map { relativise(it) }
-    }
+    override suspend fun ls(path: String): List<String> = sandbox.namesIn(sandbox.resolve(path))
 
-    override suspend fun listAllFiles(path: String): List<String> {
-        val resolved = resolve(path)
-        return fileSystem
-            .listRecursively(resolved)
-            .filter { fileSystem.metadataOrNull(it)?.isRegularFile == true }
-            .map { relativise(it) }
-            .toList()
-    }
+    override suspend fun listAllFiles(path: String): List<String> =
+        regularFiles(sandbox.resolve(path)).map { sandbox.nameOf(it.path) }.toList()
 
     override suspend fun findFilesByGlob(path: String, pattern: String): List<String> {
-        val resolved = resolve(path)
+        val directory = sandbox.resolve(path)
         val regex = globToRegex(pattern)
-        return fileSystem
-            .listRecursively(resolved)
-            .filter { fileSystem.metadataOrNull(it)?.isRegularFile == true }
-            .map { it to relativiseFrom(it, resolved) }
-            .filter { (_, rel) -> regex.matches(rel) }
-            .map { (full, _) -> relativise(full) }
+        return regularFiles(directory)
+            .filter { regex.matches(it.path.relativeTo(directory.path).toString()) }
+            .map { sandbox.nameOf(it.path) }
             .toList()
     }
 
     override suspend fun findFilesContaining(path: String, pattern: String): List<String> {
-        val resolved = resolve(path)
+        val directory = sandbox.resolve(path)
         val regex = Regex(pattern)
-        val matches = mutableListOf<String>()
-        for (candidate in fileSystem.listRecursively(resolved)) {
-            if (fileSystem.metadataOrNull(candidate)?.isRegularFile != true) continue
-            val content = try {
-                fileSystem.read(candidate) { readUtf8() }
-            } catch (_: IOException) {
-                continue
-            }
-            if (regex.containsMatchIn(content)) {
-                matches += relativise(candidate)
-            }
-        }
-        return matches
+        return regularFiles(directory)
+            .filter { file -> readOrNull(file.realPath)?.let(regex::containsMatchIn) == true }
+            .map { sandbox.nameOf(it.path) }
+            .toList()
     }
 
     override suspend fun findLinesMatching(
@@ -71,9 +62,9 @@ public class OkioFilesystemGateway(
         fileName: String,
         pattern: String,
     ): List<LineMatch> {
-        val resolved = resolve(path).resolveSafely(fileName)
+        val file = sandbox.resolve(path, fileName)
         val regex = Regex(pattern)
-        val text = fileSystem.read(resolved) { readUtf8() }
+        val text = fileSystem.read(file.realPath) { readUtf8() }
         return buildList {
             text.lineSequence().forEachIndexed { index, line ->
                 if (regex.containsMatchIn(line)) {
@@ -83,58 +74,28 @@ public class OkioFilesystemGateway(
         }
     }
 
-    override suspend fun read(path: String, fileName: String): String {
-        val target = resolve(path).resolveSafely(fileName)
-        return fileSystem.read(target) { readUtf8() }
-    }
+    override suspend fun read(path: String, fileName: String): String =
+        fileSystem.read(sandbox.resolve(path, fileName).realPath) { readUtf8() }
 
     override suspend fun write(path: String, fileName: String, content: String) {
-        val target = resolve(path).resolveSafely(fileName)
+        val target = sandbox.resolve(path, fileName).realPath
         target.parent?.let { fileSystem.createDirectories(it) }
         fileSystem.write(target) { writeUtf8(content) }
     }
 
     override suspend fun createDirectory(path: String) {
-        fileSystem.createDirectories(resolve(path))
+        fileSystem.createDirectories(sandbox.resolve(path).realPath)
     }
 
-    private fun resolve(relative: String): Path {
-        val candidate = if (relative.isEmpty() || relative == ".") {
-            root
-        } else {
-            root.resolve(relative.toPath()).normalized()
-        }
-        ensureInsideSandbox(candidate)
-        return candidate
+    private suspend fun regularFiles(directory: SandboxedPath): Sequence<SandboxedPath> {
+        val context = currentCoroutineContext()
+        return sandbox.regularFiles(directory) { context.ensureActive() }
     }
 
-    private fun Path.resolveSafely(child: String): Path {
-        val target = resolve(child.toPath()).normalized()
-        ensureInsideSandbox(target)
-        return target
-    }
-
-    private fun ensureInsideSandbox(candidate: Path) {
-        val candidateString = candidate.toString()
-        val escapes = candidateString != rootString &&
-            !candidateString.startsWith(rootString + Path.DIRECTORY_SEPARATOR) &&
-            !candidateString.startsWith("$rootString/")
-        if (escapes) {
-            throw SandboxEscapeException("Path '$candidate' attempts to escape sandbox '$root'")
-        }
-    }
-
-    private fun relativise(path: Path): String = relativiseFrom(path, root)
-
-    private fun relativiseFrom(path: Path, from: Path): String {
-        val full = path.toString()
-        val base = from.toString()
-        return when {
-            full == base -> ""
-            full.startsWith("$base/") -> full.substring(base.length + 1)
-            full.startsWith(base + Path.DIRECTORY_SEPARATOR) -> full.substring(base.length + 1)
-            else -> full
-        }
+    private fun readOrNull(file: Path): String? = try {
+        fileSystem.read(file) { readUtf8() }
+    } catch (_: IOException) {
+        null
     }
 }
 

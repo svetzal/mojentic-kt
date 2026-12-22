@@ -1,5 +1,8 @@
 package com.mojentic.llm.tools.files
 
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import okio.Path.Companion.toPath
 import okio.fakefilesystem.FakeFileSystem
@@ -9,6 +12,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import kotlin.test.fail
 
 class FilesystemGatewayTest {
     private lateinit var fs: FakeFileSystem
@@ -98,5 +102,70 @@ class FilesystemGatewayTest {
     @Test
     fun absoluteEscapeThrows() = runTest {
         assertFailsWith<SandboxEscapeException> { gateway.read("..", "secret.txt") }
+    }
+
+    @Test
+    fun fileNameThatLeavesTheSandboxThrows() = runTest {
+        for (fileName in listOf("../../secret.txt", "/etc/passwd", "../../sandbox-other/secret.txt")) {
+            assertFailsWith<SandboxEscapeException>(fileName) { gateway.read("docs", fileName) }
+            assertFailsWith<SandboxEscapeException>(fileName) { gateway.write("docs", fileName, "x") }
+            assertFailsWith<SandboxEscapeException>(fileName) { gateway.findLinesMatching("docs", fileName, "x") }
+        }
+    }
+
+    @Test
+    fun fileNameWithASubfolderWorks() = runTest {
+        gateway.write("docs", "inner/note.md", "content")
+        assertEquals("content", gateway.read("", "docs/inner/../inner/note.md"))
+    }
+
+    @Test
+    fun createsTheBasePathWhenItIsMissing() = runTest {
+        for (fileSystem in listOf(fs, FakeFileSystem())) {
+            val missing = OkioFilesystemGateway(fileSystem, "/new/base")
+            missing.write("", "a.txt", "a")
+            assertEquals(listOf("a.txt"), missing.ls(""))
+        }
+    }
+
+    @Test
+    fun rootAndCurrentDirectoryWorkAsBasePath() = runTest {
+        fs.createDirectories("/work".toPath())
+        fs.workingDirectory = "/work".toPath()
+        for (base in listOf(".", "/work", "/")) {
+            val gateway = OkioFilesystemGateway(fs, base)
+            gateway.write("sub", "a.txt", "a")
+            assertEquals(listOf("sub/a.txt"), gateway.ls("sub"), base)
+            assertEquals(listOf("sub/a.txt"), gateway.findFilesByGlob("sub", "*.txt"), base)
+        }
+        assertFailsWith<SandboxEscapeException> { OkioFilesystemGateway(fs, ".").read("..", "a.txt") }
+    }
+
+    @Test
+    fun globThatNamesAPathOutsideFindsNothing() = runTest {
+        fs.write("/secret.txt".toPath()) { writeUtf8("secret") }
+        gateway.write("", "a.txt", "a")
+        for (pattern in listOf("../*", "/**", "../**", "/secret.txt")) {
+            assertEquals(emptyList(), gateway.findFilesByGlob("", pattern), pattern)
+        }
+    }
+
+    @Test
+    fun invalidPatternThrowsIllegalArgument() = runTest {
+        gateway.write("", "a.txt", "a")
+        assertFailsWith<IllegalArgumentException> { gateway.findFilesContaining("", "[") }
+        assertFailsWith<IllegalArgumentException> { gateway.findLinesMatching("", "a.txt", "(") }
+    }
+
+    @Test
+    fun aCancelledSearchStops() = runTest {
+        gateway.write("", "a.txt", "a")
+        val job = launch {
+            currentCoroutineContext().cancel()
+            gateway.findFilesContaining("", "a")
+            fail("The search ignored the cancellation")
+        }
+        job.join()
+        assertTrue(job.isCancelled)
     }
 }
