@@ -15,6 +15,12 @@ patch versions move independently.
 - Ktor 3.6.2 -> 3.6.3 (patch), in the library and the distribution-verification build.
 - kotlinx-datetime 0.8.0 -> 0.9.1. `mojentic-core` exposes it as an `api` dependency, so
   consumers now receive 0.9.1 transitively.
+- `mojentic-core` has a new runtime dependency, `com.google.re2j:re2j` 1.9, on the JVM and
+  Android. It matches regular expressions in linear time, which the platform engines cannot do.
+- **The file searches use the RE2 syntax** in place of `kotlin.text.Regex`. A pattern with
+  lookaround, a backreference, a possessive quantifier or an atomic group now throws an
+  `IllegalArgumentException`. `$` matches only at the very end of the text, not before a last
+  line break. Use `(?m)` for line ends. See `docs/use-cases/file-tools.md`.
 - `listAllFiles`, `findFilesByGlob` and `findFilesContaining` include files behind links that
   stay in the sandbox. Before, they left out every linked file and directory.
 
@@ -30,6 +36,12 @@ patch versions move independently.
 - The recursive searches skip links that lead outside, lead nowhere or form a cycle, and visit
   each directory once. This now also holds on Android before API 26, where okio does not
   report links.
+- The file searches no longer hang on some patterns. Their matching time grows in proportion to
+  the text. Each search also has a limit for its work, and throws the new
+  `SearchLimitExceededException` when it passes it. The default is 5 billion steps. Set
+  `maxMatchSteps` in the new third constructor argument of `OkioFilesystemGateway` to change it.
+- In a `[...]` set of a glob, only `^` at the start and `-` have a special meaning. Regular
+  expression syntax in a set now stands for itself.
 
 ## [4.0.0] - 2026-12-14
 

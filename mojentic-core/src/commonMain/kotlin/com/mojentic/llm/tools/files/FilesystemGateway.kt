@@ -9,7 +9,8 @@ public data class LineMatch(val lineNumber: Int, val content: String)
  * Sandboxed multiplatform file-system gateway.
  *
  * All paths are interpreted relative to the gateway's base path. Implementations
- * MUST reject attempts to escape the sandbox via `..`, absolute paths or links.
+ * MUST reject attempts to escape the sandbox via `..`, absolute paths or links. Patterns can
+ * come from a model, so a search MUST end for every pattern.
  *
  * Methods are `suspend` so I/O can be dispatched off the calling coroutine
  * where appropriate.

@@ -1839,7 +1839,11 @@ public final class com/mojentic/llm/tools/files/ListFilesTool : com/mojentic/llm
 }
 
 public final class com/mojentic/llm/tools/files/OkioFilesystemGateway : com/mojentic/llm/tools/files/FilesystemGateway {
+	public static final field Companion Lcom/mojentic/llm/tools/files/OkioFilesystemGateway$Companion;
+	public static final field DEFAULT_MAX_MATCH_STEPS J
 	public fun <init> (Lokio/FileSystem;Ljava/lang/String;)V
+	public fun <init> (Lokio/FileSystem;Ljava/lang/String;J)V
+	public synthetic fun <init> (Lokio/FileSystem;Ljava/lang/String;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun createDirectory (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun findFilesByGlob (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun findFilesContaining (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -1848,6 +1852,9 @@ public final class com/mojentic/llm/tools/files/OkioFilesystemGateway : com/moje
 	public fun ls (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun read (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun write (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/mojentic/llm/tools/files/OkioFilesystemGateway$Companion {
 }
 
 public final class com/mojentic/llm/tools/files/ReadFileTool : com/mojentic/llm/tools/LlmTool {
@@ -1860,6 +1867,10 @@ public final class com/mojentic/llm/tools/files/ReadFileTool : com/mojentic/llm/
 }
 
 public final class com/mojentic/llm/tools/files/SandboxEscapeException : java/lang/RuntimeException {
+	public fun <init> (Ljava/lang/String;)V
+}
+
+public final class com/mojentic/llm/tools/files/SearchLimitExceededException : java/lang/RuntimeException {
 	public fun <init> (Ljava/lang/String;)V
 }
 

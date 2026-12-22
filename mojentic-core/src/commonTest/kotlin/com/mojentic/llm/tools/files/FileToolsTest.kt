@@ -11,6 +11,7 @@ import okio.Path.Companion.toPath
 import okio.fakefilesystem.FakeFileSystem
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
@@ -154,5 +155,21 @@ class FileToolsTest {
         }
         assertFailsWith<CancellationException> { ListFilesTool(cancelled).execute(arguments) }
         assertFailsWith<CancellationException> { FindFilesContainingTool(cancelled).execute(arguments) }
+    }
+
+    @Test
+    fun searchToolsReturnPatternErrors() = runTest {
+        val limited = OkioFilesystemGateway(fs, "/sandbox", maxMatchSteps = 100)
+        limited.write("", "a.txt", "a".repeat(1000))
+        fun arguments(path: String, pattern: String) = buildJsonObject {
+            put("path", JsonPrimitive(path))
+            put("pattern", JsonPrimitive(pattern))
+        }
+
+        val stopped = FindFilesContainingTool(limited).execute(arguments("", "b"))
+        val unsupported = FindLinesMatchingTool(limited).execute(arguments("a.txt", "(?=a)b"))
+
+        assertContains(stopped, "Error finding files containing pattern 'b' in '': Pattern matching needed more than 100 steps")
+        assertContains(unsupported, "Error finding lines matching pattern '(?=a)b' in file 'a.txt': Invalid pattern")
     }
 }

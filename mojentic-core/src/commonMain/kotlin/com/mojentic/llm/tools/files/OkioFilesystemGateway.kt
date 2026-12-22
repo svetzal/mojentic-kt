@@ -5,6 +5,7 @@ import kotlinx.coroutines.ensureActive
 import okio.FileSystem
 import okio.IOException
 import okio.Path
+import kotlin.jvm.JvmOverloads
 
 /**
  * [FilesystemGateway] implementation backed by [okio.FileSystem].
@@ -17,6 +18,12 @@ import okio.Path
  * cycle, and visit each directory once. [ls] shows the name of every entry, also of a link
  * that leads outside.
  *
+ * Patterns can come from a model, so they run on an engine whose time grows in proportion to
+ * the text (RE2/J). It supports the RE2 syntax, which has no lookaround and no backreferences.
+ * An invalid pattern raises [IllegalArgumentException]. In addition, each search has a limit
+ * for its work, and raises [SearchLimitExceededException] when it passes it. A search checks for
+ * cancellation, also in the middle of a file.
+ *
  * Limits: the check and the use of a path are separate steps. Another process that can
  * change the sandbox can put a link in the path between them. A hard link to an outside
  * file looks like any other file. Where untrusted processes share the directory, use the
@@ -26,13 +33,21 @@ import okio.Path
  *   the links that the file system supports, as okio specifies.
  * @property basePath the sandbox root. Every operation is constrained to this
  *   subtree; attempts to escape (e.g. `../foo`) raise [SandboxEscapeException].
+ * @property maxMatchSteps the most work that one search can spend on pattern matching. One
+ *   character costs up to about three times the size of the pattern, in steps: some tens of steps
+ *   for a simple pattern. A positive number.
  */
-public class OkioFilesystemGateway(
+public class OkioFilesystemGateway @JvmOverloads constructor(
     private val fileSystem: FileSystem,
     basePath: String,
+    private val maxMatchSteps: Long = DEFAULT_MAX_MATCH_STEPS,
 ) : FilesystemGateway {
 
     private val sandbox = Sandbox(fileSystem, basePath)
+
+    init {
+        requirePositiveLimit(maxMatchSteps)
+    }
 
     override suspend fun ls(path: String): List<String> = sandbox.namesIn(sandbox.resolve(path))
 
@@ -41,18 +56,18 @@ public class OkioFilesystemGateway(
 
     override suspend fun findFilesByGlob(path: String, pattern: String): List<String> {
         val directory = sandbox.resolve(path)
-        val regex = globToRegex(pattern)
+        val search = patternSearch(globToRegex(pattern))
         return regularFiles(directory)
-            .filter { regex.matches(it.path.relativeTo(directory.path).toString()) }
+            .filter { search.matches(it.path.relativeTo(directory.path).toString()) }
             .map { sandbox.nameOf(it.path) }
             .toList()
     }
 
     override suspend fun findFilesContaining(path: String, pattern: String): List<String> {
         val directory = sandbox.resolve(path)
-        val regex = Regex(pattern)
+        val search = patternSearch(pattern)
         return regularFiles(directory)
-            .filter { file -> readOrNull(file.realPath)?.let(regex::containsMatchIn) == true }
+            .filter { file -> readOrNull(file.realPath)?.let(search::containsMatchIn) == true }
             .map { sandbox.nameOf(it.path) }
             .toList()
     }
@@ -63,11 +78,11 @@ public class OkioFilesystemGateway(
         pattern: String,
     ): List<LineMatch> {
         val file = sandbox.resolve(path, fileName)
-        val regex = Regex(pattern)
+        val search = patternSearch(pattern)
         val text = fileSystem.read(file.realPath) { readUtf8() }
         return buildList {
             text.lineSequence().forEachIndexed { index, line ->
-                if (regex.containsMatchIn(line)) {
+                if (search.containsMatchIn(line)) {
                     add(LineMatch(lineNumber = index + 1, content = line))
                 }
             }
@@ -87,6 +102,11 @@ public class OkioFilesystemGateway(
         fileSystem.createDirectories(sandbox.resolve(path).realPath)
     }
 
+    private suspend fun patternSearch(pattern: String): PatternSearch {
+        val context = currentCoroutineContext()
+        return PatternSearch(compileLinearPattern(pattern), maxMatchSteps) { context.ensureActive() }
+    }
+
     private suspend fun regularFiles(directory: SandboxedPath): Sequence<SandboxedPath> {
         val context = currentCoroutineContext()
         return sandbox.regularFiles(directory) { context.ensureActive() }
@@ -96,6 +116,14 @@ public class OkioFilesystemGateway(
         fileSystem.read(file) { readUtf8() }
     } catch (_: IOException) {
         null
+    }
+
+    public companion object {
+        /**
+         * The default limit of a search. It is enough for a simple pattern over 50 to
+         * several hundred megabytes, and it stops the slowest patterns after about 20 seconds on a laptop.
+         */
+        public const val DEFAULT_MAX_MATCH_STEPS: Long = 5_000_000_000
     }
 }
 

@@ -6,7 +6,14 @@ cache. There is no project downloader, feed mirror, custom cache or audit
 harness. OSS Index and .NET analyzers are disabled; Java JAR/POM and archive
 analysis remain enabled. NVD does not provide equivalent coverage to OSS Index.
 
-## Latest audit: 2026-12-14, Dependency-Check 13.1.0
+## Latest audit: 2026-12-22, Dependency-Check 13.1.0
+
+`./gradlew dependencyCheckAggregate --no-parallel` ran after `com.google.re2j:re2j` 1.9
+and its annotation library `org.jspecify:jspecify` 1.0.1 became runtime dependencies of
+`mojentic-core`. It scanned 319 dependencies and passed, with no unsuppressed finding and
+no change to the suppressions.
+
+## Review of the suppressed findings: 2026-12-14, Dependency-Check 13.1.0
 
 `./gradlew dependencyCheckAggregate --no-parallel` refreshed its NVD data,
 scanned 318 dependencies and **failed** the CVSS 7.0 threshold. Unsuppressed

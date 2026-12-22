@@ -76,8 +76,18 @@ kotlin {
                 implementation(libs.okio.fakefilesystem)
             }
         }
-        jvmMain { dependencies { implementation(libs.ktor.client.okhttp) } }
-        androidMain { dependencies { implementation(libs.ktor.client.okhttp) } }
+        jvmMain {
+            dependencies {
+                implementation(libs.ktor.client.okhttp)
+                implementation(libs.re2j)
+            }
+        }
+        androidMain {
+            dependencies {
+                implementation(libs.ktor.client.okhttp)
+                implementation(libs.re2j)
+            }
+        }
         jvmTest {
             dependencies {
                 implementation(libs.slf4j.simple)

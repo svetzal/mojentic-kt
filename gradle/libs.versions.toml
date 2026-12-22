@@ -9,6 +9,7 @@ kotlinx-serialization = "1.13.0"
 kotlinx-datetime = "0.9.1"
 ktor = "3.6.3"
 okio = "3.18.2"
+re2j = "1.9"
 kotlin-logging = "8.0.7"
 
 # Quality / tooling plugins
@@ -49,6 +50,9 @@ ktor-client-websockets = { module = "io.ktor:ktor-client-websockets", version.re
 # I/O
 okio = { module = "com.squareup.okio:okio", version.ref = "okio" }
 okio-fakefilesystem = { module = "com.squareup.okio:okio-fakefilesystem", version.ref = "okio" }
+
+# Regular expressions in linear time
+re2j = { module = "com.google.re2j:re2j", version.ref = "re2j" }
 
 # Logging
 kotlin-logging = { module = "io.github.oshai:kotlin-logging", version.ref = "kotlin-logging" }

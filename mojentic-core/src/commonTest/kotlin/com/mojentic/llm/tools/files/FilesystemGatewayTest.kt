@@ -158,6 +158,32 @@ class FilesystemGatewayTest {
     }
 
     @Test
+    fun searchesEndForPatternsThatBacktrack() = runTest {
+        gateway.write("", "a.txt", "a".repeat(80))
+        assertEquals(emptyList(), gateway.findFilesContaining("", "(.*a){12}b"))
+        assertEquals(emptyList(), gateway.findLinesMatching("", "a.txt", "(.*a){12}b"))
+        assertEquals(emptyList(), gateway.findFilesByGlob("", "**a".repeat(12) + "b"))
+    }
+
+    @Test
+    fun eachSearchHasALimitOfItsOwn() = runTest {
+        val limited = OkioFilesystemGateway(fs, basePath, maxMatchSteps = 1000)
+        limited.write("small", "a.txt", "a")
+        limited.write("large", "a.txt", "a".repeat(1000))
+
+        assertFailsWith<SearchLimitExceededException> { limited.findFilesContaining("", "b") }
+        assertFailsWith<SearchLimitExceededException> { limited.findLinesMatching("large", "a.txt", "b") }
+        assertFailsWith<SearchLimitExceededException> { limited.findFilesByGlob("", "*".repeat(1000)) }
+        assertEquals(listOf("small/a.txt"), limited.findFilesContaining("small", "a"))
+        assertEquals(listOf("small/a.txt"), limited.findFilesContaining("small", "a"))
+    }
+
+    @Test
+    fun aLimitThatIsNotPositiveIsRejected() {
+        assertFailsWith<IllegalArgumentException> { OkioFilesystemGateway(fs, basePath, maxMatchSteps = 0) }
+    }
+
+    @Test
     fun aCancelledSearchStops() = runTest {
         gateway.write("", "a.txt", "a")
         val job = launch {

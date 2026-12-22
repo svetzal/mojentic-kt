@@ -9,6 +9,8 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 
+private const val REGEX_SYNTAX = "RE2 regex syntax, without lookaround and backreferences"
+
 private fun string(description: String): JsonObject = buildJsonObject {
     put("type", JsonPrimitive("string"))
     put("description", JsonPrimitive(description))
@@ -184,7 +186,7 @@ public class FindFilesContainingTool(private val fs: FilesystemGateway) : LlmToo
             requiredFields = listOf("path", "pattern"),
             properties = mapOf(
                 "path" to string("The path relative to the sandbox root to search in."),
-                "pattern" to string("The regex pattern to search for in files (Kotlin regex syntax)."),
+                "pattern" to string("The regex pattern to search for in files ($REGEX_SYNTAX)."),
             ),
         ),
     )
@@ -208,7 +210,7 @@ public class FindLinesMatchingTool(private val fs: FilesystemGateway) : LlmTool 
             requiredFields = listOf("path", "pattern"),
             properties = mapOf(
                 "path" to string("The full relative path including the filename of the file to search."),
-                "pattern" to string("The regex pattern to match lines against (Kotlin regex syntax)."),
+                "pattern" to string("The regex pattern to match lines against ($REGEX_SYNTAX)."),
             ),
         ),
     )
