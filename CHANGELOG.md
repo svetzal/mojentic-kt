@@ -10,6 +10,10 @@ patch versions move independently.
 
 ## [Unreleased]
 
+### Changed
+
+- okio 3.18.2 -> 3.19.0 (minor).
+
 ## [4.0.1] - 2026-12-22
 
 ### Changed
