@@ -6,6 +6,7 @@ import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.datetime.todayIn
@@ -68,8 +69,10 @@ private val DESCRIPTOR = ToolDescriptor(
  * multiplatform purity. Apps that need richer parsing can swap in their own
  * tool implementation.
  */
-public class DateResolverTool(private val clock: Clock = Clock.System, private val timeZone: TimeZone = TimeZone.currentSystemDefault()) :
-    LlmTool {
+public class DateResolverTool(
+    private val clock: Clock = Clock.System,
+    private val timeZone: TimeZone = TimeZoneContext.System.currentTimeZone(),
+) : LlmTool {
     override val descriptor: ToolDescriptor = DESCRIPTOR
 
     @Suppress("ReturnCount")

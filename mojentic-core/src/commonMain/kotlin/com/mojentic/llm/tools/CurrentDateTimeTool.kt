@@ -3,6 +3,7 @@
 package com.mojentic.llm.tools
 
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -32,7 +33,7 @@ private val DESCRIPTOR = ToolDescriptor(
  */
 public class CurrentDateTimeTool(
     private val clock: Clock = Clock.System,
-    private val timeZone: TimeZone = TimeZone.currentSystemDefault(),
+    private val timeZone: TimeZone = TimeZoneContext.System.currentTimeZone(),
 ) : LlmTool {
     override val descriptor: ToolDescriptor = DESCRIPTOR
 

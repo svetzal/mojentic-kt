@@ -13,6 +13,9 @@ patch versions move independently.
 ### Changed
 
 - okio 3.18.2 -> 3.19.0 (minor).
+- `CurrentDateTimeTool` and `DateResolverTool` read the default time zone from
+  `TimeZoneContext.System`, because kotlinx-datetime 0.9 deprecates
+  `TimeZone.currentSystemDefault()`.
 
 ## [4.0.1] - 2026-12-22
 
